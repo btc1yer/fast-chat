@@ -1,6 +1,8 @@
 const express = require('express');
 const http = require('http');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const WebSocket = require('ws');
 
 const app = express();
@@ -9,12 +11,53 @@ const wss = new WebSocket.Server({ server });
 
 app.use(express.static('public'));
 
-// username -> { username, email, password, online }
+const dataDir = process.env.DATA_DIR || path.join(__dirname, 'data');
+fs.mkdirSync(dataDir, { recursive: true });
+const dbFile = path.join(dataDir, 'users-db.json');
+
 const users = new Map();
-// email -> { email, username, code, expiresAt }
 const resetCodes = new Map();
 const socketToUser = new WeakMap();
 const rooms = new Map();
+
+function loadDatabase() {
+  try {
+    if (!fs.existsSync(dbFile)) return;
+    const raw = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    if (Array.isArray(raw.users)) {
+      raw.users.forEach((u) => {
+        if (u && u.username) {
+          users.set(u.username, { ...u, online: false });
+        }
+      });
+    }
+    if (Array.isArray(raw.resetCodes)) {
+      raw.resetCodes.forEach(([k, v]) => {
+        if (k && v && v.expiresAt > Date.now()) {
+          resetCodes.set(k, v);
+        }
+      });
+    }
+  } catch (err) {
+    console.error('تعذر قراءة ملف قاعدة البيانات:', err.message);
+  }
+}
+
+function saveDatabase() {
+  try {
+    const payload = {
+      users: Array.from(users.values()).map(({ online, ...rest }) => rest),
+      resetCodes: Array.from(resetCodes.entries()).filter(([, v]) => v && v.expiresAt > Date.now())
+    };
+    const tmpFile = dbFile + '.tmp';
+    fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(tmpFile, dbFile);
+  } catch (err) {
+    console.error('تعذر حفظ ملف قاعدة البيانات:', err.message);
+  }
+}
+
+loadDatabase();
 
 function normalizeUsername(raw) {
   return String(raw || '').trim().toLowerCase();
@@ -133,6 +176,7 @@ wss.on('connection', (ws) => {
       }
 
       users.set(username, { ...existing, online: true });
+      saveDatabase();
       ws.username = username;
       socketToUser.set(ws, username);
       ws.send(JSON.stringify({ type: 'auth_result', ok: true, username, email: existing.email || '', password }));
@@ -155,6 +199,7 @@ wss.on('connection', (ws) => {
       }
 
       users.set(username, { username, email, password, online: true });
+      saveDatabase();
       ws.username = username;
       socketToUser.set(ws, username);
       ws.send(JSON.stringify({ type: 'auth_result', ok: true, username, email, password }));
@@ -181,6 +226,7 @@ wss.on('connection', (ws) => {
         code,
         expiresAt: Date.now() + 10 * 60 * 1000
       });
+      saveDatabase();
 
       const mailInfo = await sendVerificationEmail(email, code, found.username);
       ws.send(JSON.stringify({
@@ -237,6 +283,7 @@ wss.on('connection', (ws) => {
 
       users.set(entry.username, { ...targetUser, password: newPassword });
       resetCodes.delete(email);
+      saveDatabase();
       ws.send(JSON.stringify({ type: 'new_password_result', ok: true, username: entry.username }));
       return;
     }
@@ -245,6 +292,7 @@ wss.on('connection', (ws) => {
       const uname = ws.username || socketToUser.get(ws);
       if (uname && users.has(uname)) {
         users.set(uname, { ...users.get(uname), online: false });
+        saveDatabase();
       }
       ws.username = '';
       joinRoom(ws, '');
@@ -298,6 +346,7 @@ wss.on('connection', (ws) => {
     const uname = ws.username || socketToUser.get(ws);
     if (uname && users.has(uname)) {
       users.set(uname, { ...users.get(uname), online: false });
+      saveDatabase();
     }
     joinRoom(ws, '');
   });
