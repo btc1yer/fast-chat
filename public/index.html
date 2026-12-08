@@ -7,218 +7,483 @@
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#00a884">
   <style>
-    body { font-family: sans-serif; background: #111; color: #fff; margin: 0; display: flex; flex-direction: column; height: 100vh; }
-    #topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #181818; border-bottom: 1px solid #242424; }
-    #status { font-size: 12px; color: #00a884; white-space: nowrap; }
-    #roomBar { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 260px; }
-    #roomInput { flex: 1; padding: 6px 10px; border-radius: 14px; border: 1px solid #2e2e2e; background: #222; color: #fff; font-size: 12px; }
-    #roomBtn { padding: 6px 12px; border-radius: 14px; border: none; background: #262626; color: #fff; font-size: 12px; cursor: pointer; }
-    #hint { font-size: 12px; color: #bbb; padding: 6px 12px; background: #151515; border-bottom: 1px solid #202020; display: none; }
-    #chat { flex: 1; overflow-y: auto; padding: 15px; }
-    .msg { background: #222; padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; max-width: 75%; word-wrap: break-word; }
-    .me { background: #005c4b; margin-right: auto; }
-    .pending { opacity: 0.65; border: 1px dashed #aaa; }
-    #bar { display: flex; padding: 10px; background: #1a1a1a; gap: 8px; }
-    input#txt { flex: 1; padding: 10px; border-radius: 20px; border: none; background: #2a2a2a; color: #fff; }
-    button.main-btn { padding: 10px 16px; border-radius: 20px; border: none; background: #00a884; color: #fff; font-weight: bold; }
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; background: #0b141a; color: #e9edef; margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .screen { display: none; flex-direction: column; height: 100%; width: 100%; }
+    .screen.active { display: flex; }
+
+    /* شاشة قائمة المحادثات */
+    .wa-header { background: #202c33; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #2a3942; }
+    .wa-title { font-size: 18px; font-weight: bold; }
+    .wa-sub { font-size: 11px; color: #00a884; margin-top: 2px; }
+    .add-box { background: #111b21; padding: 10px 12px; display: flex; gap: 8px; border-bottom: 1px solid #222e35; flex-wrap: wrap; }
+    .add-box input { flex: 1; min-width: 110px; padding: 9px 12px; border-radius: 10px; border: 1px solid #2a3942; background: #202c33; color: #fff; font-size: 13px; }
+    .btn { padding: 9px 14px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; color: #fff; }
+    .btn-green { background: #00a884; }
+    .btn-blue { background: #027eb5; }
+    .btn-red { background: #d9383a; }
+    .btn-gray { background: #2a3942; }
+
+    #threads { flex: 1; overflow-y: auto; }
+    .thread-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #182229; cursor: pointer; }
+    .thread-item:active { background: #202c33; }
+    .avatar { width: 46px; height: 46px; border-radius: 50%; background: #005c4b; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; flex-shrink: 0; }
+    .thread-main { flex: 1; min-width: 0; }
+    .thread-name { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+    .thread-last { font-size: 13px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .thread-time { font-size: 11px; color: #8696a0; white-space: nowrap; }
+
+    /* شاشة المحادثة الفردية */
+    .chat-header { background: #202c33; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #2a3942; }
+    .chat-info { flex: 1; min-width: 0; }
+    .chat-name { font-weight: bold; font-size: 15px; }
+    .chat-status { font-size: 11px; color: #8696a0; }
+    #messages { flex: 1; overflow-y: auto; padding: 14px; background: #0b141a; display: flex; flex-direction: column; gap: 6px; }
+    .bubble { max-width: 78%; padding: 8px 12px; border-radius: 10px; background: #202c33; font-size: 14px; line-height: 1.45; word-wrap: break-word; }
+    .bubble.me { background: #005c4b; align-self: flex-start; }
+    .bubble.them { align-self: flex-end; }
+    .bubble.pending { opacity: 0.7; border: 1px dashed #9aa8b2; }
+    .meta { font-size: 10px; color: #cfd8dc; margin-top: 4px; text-align: left; }
+
+    .composer { background: #202c33; padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+    .composer input { flex: 1; padding: 10px 14px; border-radius: 20px; border: none; background: #2a3942; color: #fff; font-size: 14px; }
+
+    /* شاشة المكالمة الواردة والجارية */
+    #callOverlay { position: fixed; inset: 0; background: rgba(11, 20, 26, 0.96); z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: space-between; padding: 50px 24px; text-align: center; }
+    #callOverlay.show { display: flex; }
+    .call-title { font-size: 22px; font-weight: bold; margin-bottom: 8px; }
+    .call-sub { font-size: 14px; color: #8696a0; }
+    .call-actions { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+    .call-btn { padding: 14px 22px; border-radius: 999px; border: none; font-size: 15px; font-weight: bold; color: #fff; cursor: pointer; }
   </style>
 </head>
 <body>
-  <div id="topbar">
-    <div id="status">جاري الاتصال...</div>
-    <div id="roomBar">
-      <input id="roomInput" type="password" placeholder="رمز الغرفة السري..." autocomplete="off" />
-      <button id="roomBtn" onclick="applyRoom()">دخول</button>
+
+  <!-- شاشة المحادثات مثل واتساب -->
+  <div id="listScreen" class="screen active">
+    <div class="wa-header">
+      <div>
+        <div class="wa-title">تواصل</div>
+        <div id="globalStatus" class="wa-sub">جاري الاتصال...</div>
+      </div>
+    </div>
+
+    <div class="add-box">
+      <input id="newNameInput" placeholder="اسم المحادثة (مثلاً: أخي)" />
+      <input id="newCodeInput" type="password" placeholder="الرمز السري للغرفة..." />
+      <button class="btn btn-green" onclick="createOrOpenThread()">إضافة / فتح</button>
+    </div>
+
+    <div id="threads"></div>
+  </div>
+
+  <!-- شاشة الدردشة الداخلية -->
+  <div id="chatScreen" class="screen">
+    <div class="chat-header">
+      <button class="btn btn-gray" onclick="backToList()">رجوع</button>
+      <div class="chat-info">
+        <div id="activeThreadName" class="chat-name">محادثة</div>
+        <div id="activeThreadStatus" class="chat-status">متصل • غرفة خاصة</div>
+      </div>
+      <button class="btn btn-blue" onclick="startCall()">مكالمة</button>
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="composer">
+      <input id="msgInput" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="btn btn-green" onclick="sendMessage()">إرسال</button>
     </div>
   </div>
-  <div id="hint">أدخل رمزاً سرياً مشتركاً بينك وبين أخوك في الأعلى لبدء محادثة خاصة لا يراها غيركم.</div>
-  <div id="chat"></div>
-  <div id="bar">
-    <input id="txt" placeholder="اكتب رسالة..." />
-    <button class="main-btn" onclick="sendMsg()">إرسال</button>
-    <button class="main-btn" onclick="startCall()" style="background:#027eb5;">مكالمة</button>
+
+  <!-- شاشة المكالمة الواردة والجارية -->
+  <div id="callOverlay">
+    <div>
+      <div id="callPeerName" class="call-title">مكالمة صوتية</div>
+      <div id="callStateText" class="call-sub">جاري الاتصال...</div>
+    </div>
+
+    <div id="incomingButtons" class="call-actions" style="display:none;">
+      <button class="call-btn btn-green" onclick="acceptCall()">رد</button>
+      <button class="call-btn btn-red" onclick="rejectCall()">رفض</button>
+    </div>
+
+    <div id="activeCallButtons" class="call-actions" style="display:none;">
+      <button id="muteBtn" class="call-btn btn-gray" onclick="toggleMute()">كتم الصوت</button>
+      <button class="call-btn btn-red" onclick="endCall(true)">إنهاء المكالمة</button>
+    </div>
   </div>
+
   <audio id="remoteAudio" autoplay></audio>
 
   <script>
-    const chat = document.getElementById('chat');
-    const statusEl = document.getElementById('status');
-    const roomInput = document.getElementById('roomInput');
-    const hintEl = document.getElementById('hint');
-
+    const STORAGE_KEY = 'fastchat_wa_threads_v1';
+    let threads = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let activeCode = '';
     let ws;
     let pc;
+    let localStream;
+    let pendingOffer = null;
+    let isMuted = false;
     let reconnectTimer;
-    let currentRoom = (localStorage.getItem('fastchat_room') || '').trim();
-    roomInput.value = currentRoom;
 
-    let messages = [];
-    let queue = [];
+    const listScreen = document.getElementById('listScreen');
+    const chatScreen = document.getElementById('chatScreen');
+    const threadsEl = document.getElementById('threads');
+    const messagesEl = document.getElementById('messages');
+    const globalStatusEl = document.getElementById('globalStatus');
+    const activeThreadNameEl = document.getElementById('activeThreadName');
+    const activeThreadStatusEl = document.getElementById('activeThreadStatus');
 
-    function msgsKey() {
-      return 'fastchat_msgs_' + encodeURIComponent(currentRoom || 'none');
+    const callOverlay = document.getElementById('callOverlay');
+    const callPeerNameEl = document.getElementById('callPeerName');
+    const callStateTextEl = document.getElementById('callStateText');
+    const incomingButtonsEl = document.getElementById('incomingButtons');
+    const activeCallButtonsEl = document.getElementById('activeCallButtons');
+    const muteBtnEl = document.getElementById('muteBtn');
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
     }
 
-    function queueKey() {
-      return 'fastchat_queue_' + encodeURIComponent(currentRoom || 'none');
+    function saveThreads() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(threads));
     }
 
-    function loadRoomState() {
-      messages = JSON.parse(localStorage.getItem(msgsKey()) || '[]');
-      queue = JSON.parse(localStorage.getItem(queueKey()) || '[]');
-      hintEl.style.display = currentRoom ? 'none' : 'block';
-      renderAll();
+    function getThread(code) {
+      return threads.find(t => t.code === code);
     }
 
-    function saveState() {
-      localStorage.setItem(msgsKey(), JSON.stringify(messages));
-      localStorage.setItem(queueKey(), JSON.stringify(queue));
+    function ensureThread(code, name = '') {
+      const cleanCode = String(code || '').trim();
+      if (!cleanCode) return null;
+      let t = getThread(cleanCode);
+      if (!t) {
+        t = {
+          code: cleanCode,
+          name: (name || '').trim() || ('غرفة ' + cleanCode.slice(0, 6)),
+          messages: [],
+          queue: [],
+          updatedAt: Date.now()
+        };
+        threads.unshift(t);
+        saveThreads();
+      } else if (name && name.trim()) {
+        t.name = name.trim();
+        saveThreads();
+      }
+      return t;
     }
 
-    function renderAll() {
-      chat.innerHTML = '';
-      messages.forEach(m => {
-        const div = document.createElement('div');
-        div.className = 'msg' + (m.isMe ? ' me' : '') + (m.pending ? ' pending' : '');
-        div.textContent = m.pending ? m.text + ' ⏳' : m.text;
-        chat.appendChild(div);
+    function renderThreads() {
+      threadsEl.innerHTML = '';
+      if (!threads.length) {
+        threadsEl.innerHTML = '<div style="padding:24px;text-align:center;color:#8696a0;">أضف محادثة برمز سري في الأعلى للبدء.</div>';
+        return;
+      }
+
+      const sorted = [...threads].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      sorted.forEach(t => {
+        const lastMsg = t.messages && t.messages.length ? t.messages[t.messages.length - 1] : null;
+        const item = document.createElement('div');
+        item.className = 'thread-item';
+        item.onclick = () => openThread(t.code);
+
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.textContent = (t.name || 'م').trim().charAt(0);
+
+        const main = document.createElement('div');
+        main.className = 'thread-main';
+
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'thread-name';
+        nameDiv.textContent = t.name;
+
+        const lastDiv = document.createElement('div');
+        lastDiv.className = 'thread-last';
+        lastDiv.textContent = lastMsg ? lastMsg.text : 'اضغط لفتح المحادثة الخاصة';
+
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'thread-time';
+        timeDiv.textContent = lastMsg ? (lastMsg.time || '') : '';
+
+        main.appendChild(nameDiv);
+        main.appendChild(lastDiv);
+        item.appendChild(avatar);
+        item.appendChild(main);
+        item.appendChild(timeDiv);
+        threadsEl.appendChild(item);
       });
-      chat.scrollTop = chat.scrollHeight;
     }
 
-    function addMsg(text, isMe, pending = false, id = Date.now() + '_' + Math.random()) {
-      messages.push({ id, text, isMe, pending });
-      saveState();
-      renderAll();
+    function renderMessages() {
+      const t = getThread(activeCode);
+      messagesEl.innerHTML = '';
+      if (!t) return;
+
+      activeThreadNameEl.textContent = t.name;
+      (t.messages || []).forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'bubble ' + (m.isMe ? 'me' : 'them') + (m.pending ? ' pending' : '');
+
+        const body = document.createElement('div');
+        body.textContent = m.text;
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = (m.time || '') + (m.pending ? ' • بانتظار الإرسال' : '');
+
+        div.appendChild(body);
+        div.appendChild(meta);
+        messagesEl.appendChild(div);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function openThread(code) {
+      const t = ensureThread(code);
+      if (!t) return;
+      activeCode = t.code;
+      listScreen.classList.remove('active');
+      chatScreen.classList.add('active');
+      renderMessages();
+      sendJoin();
+      flushQueue(t);
+    }
+
+    function backToList() {
+      chatScreen.classList.remove('active');
+      listScreen.classList.add('active');
+      renderThreads();
+    }
+
+    function createOrOpenThread() {
+      const nameVal = document.getElementById('newNameInput').value.trim();
+      const codeVal = document.getElementById('newCodeInput').value.trim();
+      if (!codeVal) {
+        document.getElementById('newCodeInput').focus();
+        return;
+      }
+      document.getElementById('newNameInput').value = '';
+      document.getElementById('newCodeInput').value = '';
+      openThread(ensureThread(codeVal, nameVal).code);
+    }
+
+    function appendMessage(code, text, isMe, pending = false, id = Date.now() + '_' + Math.random()) {
+      const t = ensureThread(code);
+      if (!t) return id;
+      t.messages = t.messages || [];
+      t.messages.push({ id, text, isMe, pending, time: nowTime() });
+      t.updatedAt = Date.now();
+      saveThreads();
+      renderThreads();
+      if (activeCode === code) renderMessages();
       return id;
     }
 
-    function markSent(id) {
-      messages = messages.map(m => m.id === id ? { ...m, pending: false } : m);
-      saveState();
-      renderAll();
+    function markSent(code, id) {
+      const t = getThread(code);
+      if (!t) return;
+      t.messages = (t.messages || []).map(m => m.id === id ? { ...m, pending: false } : m);
+      saveThreads();
+      if (activeCode === code) renderMessages();
     }
 
     function sendJoin() {
-      if (ws && ws.readyState === WebSocket.OPEN && currentRoom) {
-        ws.send(JSON.stringify({ type: 'join', room: currentRoom }));
+      if (ws && ws.readyState === WebSocket.OPEN && activeCode) {
+        ws.send(JSON.stringify({ type: 'join', room: activeCode }));
       }
     }
 
-    function applyRoom() {
-      currentRoom = roomInput.value.trim();
-      localStorage.setItem('fastchat_room', currentRoom);
-      loadRoomState();
-      sendJoin();
-      flushQueue();
-    }
-
-    roomInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') applyRoom();
-    });
-
-    function flushQueue() {
-      if (!currentRoom || !ws || ws.readyState !== WebSocket.OPEN || queue.length === 0) return;
+    function flushQueue(t) {
+      if (!t || !ws || ws.readyState !== WebSocket.OPEN || !t.queue || !t.queue.length) return;
       const remaining = [];
-      queue.forEach(item => {
+      t.queue.forEach(item => {
         try {
-          ws.send(JSON.stringify({ type: 'chat', text: item.text }));
-          markSent(item.id);
+          ws.send(JSON.stringify({ type: 'chat', room: t.code, text: item.text }));
+          markSent(t.code, item.id);
         } catch {
           remaining.push(item);
         }
       });
-      queue = remaining;
-      saveState();
+      t.queue = remaining;
+      saveThreads();
     }
 
-    function connectWS() {
-      clearTimeout(reconnectTimer);
-      statusEl.textContent = 'جاري الاتصال...';
-      statusEl.style.color = '#f0ad4e';
-
-      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-
-      ws.onopen = () => {
-        statusEl.textContent = currentRoom ? 'متصل • غرفة خاصة' : 'متصل • أدخل رمزاً';
-        statusEl.style.color = '#00a884';
-        sendJoin();
-        flushQueue();
-      };
-
-      ws.onclose = () => {
-        statusEl.textContent = 'انقطع الاتصال - إعادة المحاولة...';
-        statusEl.style.color = '#ff6b6b';
-        reconnectTimer = setTimeout(connectWS, 2000);
-      };
-
-      ws.onerror = () => {
-        ws.close();
-      };
-
-      ws.onmessage = async (e) => {
-        const data = JSON.parse(e.data);
-        if (!currentRoom || data.room !== currentRoom) return;
-
-        if (data.type === 'chat') addMsg(data.text, false, false);
-        if (data.type === 'offer') {
-          await setupPeer();
-          await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          ws.send(JSON.stringify({ type: 'answer', answer }));
-          addMsg('📞 تم الرد على المكالمة', false, false);
-        }
-        if (data.type === 'answer') await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-        if (data.type === 'ice') await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
-      };
-    }
-
-    function sendMsg() {
-      if (!currentRoom) {
-        hintEl.style.display = 'block';
-        roomInput.focus();
-        return;
-      }
-      const input = document.getElementById('txt');
+    function sendMessage() {
+      if (!activeCode) return;
+      const input = document.getElementById('msgInput');
       const text = input.value.trim();
       if (!text) return;
       input.value = '';
 
+      const t = ensureThread(activeCode);
       if (ws && ws.readyState === WebSocket.OPEN) {
-        addMsg(text, true, false);
-        ws.send(JSON.stringify({ type: 'chat', text }));
+        appendMessage(activeCode, text, true, false);
+        ws.send(JSON.stringify({ type: 'chat', room: activeCode, text }));
       } else {
-        const id = addMsg(text, true, true);
-        queue.push({ id, text });
-        saveState();
+        const id = appendMessage(activeCode, text, true, true);
+        t.queue = t.queue || [];
+        t.queue.push({ id, text });
+        saveThreads();
       }
+    }
+
+    /* إعدادات المكالمات الصوتية */
+    function showCallUI(mode, titleText, subText) {
+      callPeerNameEl.textContent = titleText;
+      callStateTextEl.textContent = subText;
+      incomingButtonsEl.style.display = mode === 'incoming' ? 'flex' : 'none';
+      activeCallButtonsEl.style.display = mode === 'active' ? 'flex' : 'none';
+      callOverlay.classList.add('show');
+    }
+
+    function hideCallUI() {
+      callOverlay.classList.remove('show');
+      incomingButtonsEl.style.display = 'none';
+      activeCallButtonsEl.style.display = 'none';
     }
 
     async function setupPeer() {
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
       pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-      pc.ontrack = (e) => { document.getElementById('remoteAudio').srcObject = e.streams[0]; };
-      pc.onicecandidate = (e) => { if (e.candidate) ws.send(JSON.stringify({ type: 'ice', candidate: e.candidate })); };
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      stream.getTracks().forEach(t => pc.addTrack(t, stream));
+      pc.ontrack = (e) => {
+        document.getElementById('remoteAudio').srcObject = e.streams[0];
+      };
+      pc.onicecandidate = (e) => {
+        if (e.candidate && ws && ws.readyState === WebSocket.OPEN && activeCode) {
+          ws.send(JSON.stringify({ type: 'ice', room: activeCode, candidate: e.candidate }));
+        }
+      };
+
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true }
+      });
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      isMuted = false;
+      muteBtnEl.textContent = 'كتم الصوت';
     }
 
     async function startCall() {
-      if (!currentRoom) {
-        hintEl.style.display = 'block';
-        roomInput.focus();
-        return;
+      if (!activeCode) return;
+      const t = getThread(activeCode);
+      try {
+        showCallUI('active', t ? t.name : 'مكالمة صوتية', 'جاري الاتصال...');
+        await setupPeer();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        ws.send(JSON.stringify({ type: 'offer', room: activeCode, offer }));
+      } catch {
+        endCall(false);
+        appendMessage(activeCode, 'تعذر بدء المكالمة (تحقق من إذن الميكروفون)', true, false);
       }
-      await setupPeer();
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      ws.send(JSON.stringify({ type: 'offer', offer }));
-      addMsg('📞 جاري الاتصال...', true, false);
     }
 
-    loadRoomState();
+    async function acceptCall() {
+      if (!pendingOffer || !activeCode) return;
+      const t = getThread(activeCode);
+      try {
+        showCallUI('active', t ? t.name : 'مكالمة صوتية', 'متصل الآن');
+        await setupPeer();
+        await pc.setRemoteDescription(new RTCSessionDescription(pendingOffer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        ws.send(JSON.stringify({ type: 'answer', room: activeCode, answer }));
+        pendingOffer = null;
+      } catch {
+        endCall(false);
+      }
+    }
+
+    function rejectCall() {
+      if (ws && ws.readyState === WebSocket.OPEN && activeCode) {
+        ws.send(JSON.stringify({ type: 'reject', room: activeCode }));
+      }
+      pendingOffer = null;
+      hideCallUI();
+      if (activeCode) appendMessage(activeCode, 'تم رفض المكالمة', true, false);
+    }
+
+    function toggleMute() {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach(track => { track.enabled = !isMuted; });
+      muteBtnEl.textContent = isMuted ? 'إلغاء الكتم' : 'كتم الصوت';
+    }
+
+    function endCall(notifyPeer) {
+      if (notifyPeer && ws && ws.readyState === WebSocket.OPEN && activeCode) {
+        ws.send(JSON.stringify({ type: 'hangup', room: activeCode }));
+      }
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      pendingOffer = null;
+      hideCallUI();
+    }
+
+    function connectWS() {
+      clearTimeout(reconnectTimer);
+      globalStatusEl.textContent = 'جاري الاتصال...';
+      activeThreadStatusEl.textContent = 'جاري الاتصال...';
+
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+
+      ws.onopen = () => {
+        globalStatusEl.textContent = 'متصل وجاهز';
+        activeThreadStatusEl.textContent = 'متصل • غرفة خاصة';
+        sendJoin();
+        const t = getThread(activeCode);
+        if (t) flushQueue(t);
+      };
+
+      ws.onclose = () => {
+        globalStatusEl.textContent = 'انقطع الاتصال - إعادة المحاولة...';
+        activeThreadStatusEl.textContent = 'انقطع الاتصال...';
+        reconnectTimer = setTimeout(connectWS, 2000);
+      };
+
+      ws.onerror = () => ws.close();
+
+      ws.onmessage = async (e) => {
+        const data = JSON.parse(e.data);
+        if (!activeCode || data.room !== activeCode) return;
+
+        if (data.type === 'chat') {
+          appendMessage(activeCode, data.text, false, false);
+        } else if (data.type === 'offer') {
+          pendingOffer = data.offer;
+          const t = getThread(activeCode);
+          showCallUI('incoming', t ? t.name : 'مكالمة واردة', 'مكالمة صوتية واردة...');
+        } else if (data.type === 'answer' && pc) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          callStateTextEl.textContent = 'متصل الآن';
+        } else if (data.type === 'ice' && pc) {
+          await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+        } else if (data.type === 'reject') {
+          endCall(false);
+          appendMessage(activeCode, 'تم رفض المكالمة من الطرف الآخر', false, false);
+        } else if (data.type === 'hangup') {
+          endCall(false);
+          appendMessage(activeCode, 'تم إنهاء المكالمة', false, false);
+        }
+      };
+    }
+
+    renderThreads();
     connectWS();
-    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js');
+    }
   </script>
 </body>
 </html>
