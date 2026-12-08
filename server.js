@@ -34,15 +34,26 @@ function joinRoom(ws, rawRoom) {
   rooms.get(room).add(ws);
 }
 
-function sendToUser(targetUsername, payloadObj) {
-  const target = normalizeUsername(targetUsername);
-  if (!target) return;
+function deliverToTarget(senderWs, sender, target, dmRoom, payloadObj) {
   const msgStr = JSON.stringify(payloadObj);
+  let delivered = false;
+
   wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN && client.username === target) {
-      client.send(msgStr);
+    if (client !== senderWs && client.readyState === WebSocket.OPEN) {
+      if (client.username === target || client.room === dmRoom) {
+        client.send(msgStr);
+        delivered = true;
+      }
     }
   });
+
+  if (!delivered && senderWs && senderWs.readyState === WebSocket.OPEN && payloadObj.type === 'dm') {
+    senderWs.send(JSON.stringify({
+      type: 'dm_status',
+      to: target,
+      delivered: false
+    }));
+  }
 }
 
 wss.on('connection', (ws) => {
@@ -92,8 +103,16 @@ wss.on('connection', (ws) => {
       const sender = ws.username || normalizeUsername(payload.from);
       const target = normalizeUsername(payload.to);
       if (!sender || !target || !payload.text) return;
+      if (!ws.username) ws.username = sender;
+
       const dmRoom = makeDirectRoom(sender, target);
-      sendToUser(target, { type: 'dm', from: sender, to: target, room: dmRoom, text: payload.text });
+      deliverToTarget(ws, sender, target, dmRoom, {
+        type: 'dm',
+        from: sender,
+        to: target,
+        room: dmRoom,
+        text: payload.text
+      });
       return;
     }
 

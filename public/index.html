@@ -275,7 +275,7 @@
         const data = JSON.parse(e.data);
         if (data.type === 'register_result') { if (!data.ok && data.error) { authErrEl.textContent = data.error; showScreen(authScreen); } else if (data.ok) globalStatusEl.textContent = 'متصل • @' + data.username; return; }
         if (data.type === 'search_results') { renderSearchResults(data.users); return; }
-        if (data.type === 'dm') { const sender = norm(data.from); if (sender) { ensureThread(sender); appendMessage(sender, data.text, false, false); } return; }
+        if (data.type === 'dm') { const sender = norm(data.from); if (sender) { ensureThread(sender); appendMessage(sender, data.text, false, false); if (norm(activePeer) !== sender) { globalStatusEl.textContent = 'رسالة جديدة من @' + sender; } } return; } if (data.type === 'dm_status' && data.delivered === false) { if (norm(activePeer) === norm(data.to)) { activePeerStatusEl.textContent = 'غير متصل حالياً (سيصله عند فتحه للتطبيق)'; } return; }
         const expectedRoom = currentCallRoom(); if (!expectedRoom || data.room !== expectedRoom) return;
         if (data.type === 'offer') { pendingOffer = data.offer; pendingCaller = norm(data.from) || activePeer; showCallUI('incoming', '@' + (pendingCaller || 'مكالمة واردة'), 'مكالمة صوتية واردة...'); }
         else if (data.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); callStateTextEl.textContent = 'متصل الآن'; }
