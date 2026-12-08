@@ -67,14 +67,12 @@
   </style>
 </head>
 <body>
-  <!-- شاشة تسجيل الدخول وإنشاء حساب -->
   <div id="authScreen" class="screen">
     <div class="auth-wrap">
       <div class="auth-tabs">
         <button id="tabLoginBtn" class="tab-btn active" onclick="switchAuthTab('login')">تسجيل الدخول</button>
         <button id="tabRegisterBtn" class="tab-btn" onclick="switchAuthTab('register')">إنشاء حساب</button>
       </div>
-
       <div id="loginPanel" class="auth-panel active">
         <div class="auth-title">تسجيل الدخول إلى حساب حالي</div>
         <div class="auth-sub">أدخل اسم المستخدم وكلمة المرور للدخول</div>
@@ -82,7 +80,6 @@
         <input id="loginPassword" class="auth-input" type="password" placeholder="كلمة المرور" autocomplete="off" />
         <button class="btn btn-green" onclick="submitLogin()">تسجيل الدخول</button>
       </div>
-
       <div id="registerPanel" class="auth-panel">
         <div class="auth-title">إنشاء حساب جديد</div>
         <div class="auth-sub">اختر اسم مستخدم وكلمة مرور وبريداً إلكترونياً</div>
@@ -91,16 +88,12 @@
         <input id="regEmail" class="auth-input" type="email" placeholder="البريد الإلكتروني" autocomplete="off" />
         <button class="btn btn-blue" onclick="submitRegister()">إنشاء الحساب</button>
       </div>
-
       <div id="authErr" class="auth-err"></div>
-
       <div class="recover-footer">
         <button class="btn btn-gray" onclick="openForgotEmailScreen()">نسيت كلمة المرور</button>
       </div>
     </div>
   </div>
-
-  <!-- 1. صفحة إدخال بريد الاستعادة وإرسال رمز التحقق -->
   <div id="forgotEmailScreen" class="screen">
     <div class="auth-wrap">
       <div class="step-card">
@@ -113,8 +106,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 2. صفحة إدخال رمز التحقق -->
   <div id="verifyCodeScreen" class="screen">
     <div class="auth-wrap">
       <div class="step-card">
@@ -127,8 +118,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 3. صفحة إنشاء كلمة مرور جديدة -->
   <div id="newPasswordScreen" class="screen">
     <div class="auth-wrap">
       <div class="step-card">
@@ -142,7 +131,6 @@
       </div>
     </div>
   </div>
-
   <div id="listScreen" class="screen">
     <div class="wa-header">
       <div><div class="wa-title">تواصل</div><div id="globalStatus" class="wa-sub">جاري الاتصال...</div></div>
@@ -156,7 +144,6 @@
     <div class="section-label">المحادثات</div>
     <div id="threads"></div>
   </div>
-
   <div id="chatScreen" class="screen">
     <div class="chat-header">
       <button class="btn btn-gray" onclick="backToList()">رجوع</button>
@@ -169,58 +156,58 @@
       <button class="btn btn-green" onclick="sendMessage()">إرسال</button>
     </div>
   </div>
-
   <div id="callOverlay">
     <div><div id="callPeerName" class="call-title">مكالمة صوتية</div><div id="callStateText" class="call-sub">جاري الاتصال...</div></div>
     <div id="incomingButtons" class="call-actions" style="display:none;"><button class="call-btn btn-green" onclick="acceptCall()">رد</button><button class="call-btn btn-red" onclick="rejectCall()">رفض</button></div>
     <div id="activeCallButtons" class="call-actions" style="display:none;"><button id="muteBtn" class="call-btn btn-gray" onclick="toggleMute()">كتم الصوت</button><button class="call-btn btn-red" onclick="endCall(true)">إنهاء المكالمة</button></div>
   </div>
   <audio id="remoteAudio" autoplay></audio>
- = 'تم تجهيز رمز التحقق للحساب @' + data.username + ' (' + data.email + ')';
-            verifyCodeMsgEl.textContent = data.previewCode ? ('رمز التحقق التجريبي: ' + data.previewCode) : 'تم إرسال الرمز إلى بريدك الإلكتروني';
-            document.getElementById('resetCodeInput').value = '';
-            showScreen(verifyCodeScreen);
-          }
-          return;
-        }
-        if (data.type === 'verify_code_result') {
-          if (!data.ok) {
-            verifyCodeMsgEl.className = 'auth-err'; verifyCodeMsgEl.textContent = data.error || 'الرمز غير صحيح';
-          } else {
-            newPassMsgEl.textContent = '';
-            newPassHintEl.textContent = 'إنشاء كلمة مرور جديدة للحساب @' + data.username;
-            document.getElementById('newPasswordInput').value = '';
-            document.getElementById('confirmPasswordInput').value = '';
-            showScreen(newPasswordScreen);
-          }
-          return;
-        }
-        if (data.type === 'new_password_result') {
-          if (!data.ok) {
-            newPassMsgEl.className = 'auth-err'; newPassMsgEl.textContent = data.error || 'تعذر تحديث كلمة المرور';
-          } else {
-            switchAuthTab('login');
-            document.getElementById('loginUsername').value = data.username;
-            document.getElementById('loginPassword').value = '';
-            authErrEl.className = 'auth-ok';
-            authErrEl.textContent = 'تم تحديث كلمة المرور بنجاح، سجل الدخول بكلمة المرور الجديدة';
-            showScreen(authScreen);
-          }
-          return;
-        }
-        if (data.type === 'logout_result') { return; }
-        if (data.type === 'search_results') { renderSearchResults(data.users); return; }
-        if (data.type === 'dm') { const sender = norm(data.from); if (sender) { ensureThread(sender); appendMessage(sender, data.text, false, false); if (norm(activePeer) !== sender) { globalStatusEl.textContent = 'رسالة جديدة من @' + sender; } } return; }
-        if (data.type === 'dm_status' && data.delivered === false) { if (norm(activePeer) === norm(data.to)) { activePeerStatusEl.textContent = 'غير متصل حالياً (سيصله عند فتحه للتطبيق)'; } return; }
-        const expectedRoom = currentCallRoom(); if (!expectedRoom || data.room !== expectedRoom) return;
-        if (data.type === 'offer') { pendingOffer = data.offer; pendingCaller = norm(data.from) || activePeer; showCallUI('incoming', '@' + (pendingCaller || 'مكالمة واردة'), 'مكالمة صوتية واردة...'); }
-        else if (data.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); callStateTextEl.textContent = 'متصل الآن'; }
-        else if (data.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); }
-        else if (data.type === 'reject') { endCall(false); if (activePeer) appendMessage(activePeer, 'تم رفض المكالمة من الطرف الآخر', false, false); }
-        else if (data.type === 'hangup') { endCall(false); if (activePeer) appendMessage(activePeer, 'تم إنهاء المكالمة', false, false); }
-      };
-    }
-
+  <script>
+    const PROFILE_KEY = 'fastchat_profile_v3', THREADS_KEY = 'fastchat_user_threads_v1';
+    let myProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+    let threads = JSON.parse(localStorage.getItem(THREADS_KEY) || '[]');
+    let activePeer = '', activeRoom = '', ws, pc, localStream, pendingOffer = null, pendingCaller = '', isMuted = false, reconnectTimer, pendingAuthMode = 'login';
+    let resetEmail = '', resetCode = '';
+    const authScreen = document.getElementById('authScreen'), forgotEmailScreen = document.getElementById('forgotEmailScreen'), verifyCodeScreen = document.getElementById('verifyCodeScreen'), newPasswordScreen = document.getElementById('newPasswordScreen'), listScreen = document.getElementById('listScreen'), chatScreen = document.getElementById('chatScreen');
+    const tabLoginBtn = document.getElementById('tabLoginBtn'), tabRegisterBtn = document.getElementById('tabRegisterBtn'), loginPanel = document.getElementById('loginPanel'), registerPanel = document.getElementById('registerPanel');
+    const authErrEl = document.getElementById('authErr'), resetEmailMsgEl = document.getElementById('resetEmailMsg'), verifyCodeHintEl = document.getElementById('verifyCodeHint'), verifyCodeMsgEl = document.getElementById('verifyCodeMsg'), newPassHintEl = document.getElementById('newPassHint'), newPassMsgEl = document.getElementById('newPassMsg');
+    const globalStatusEl = document.getElementById('globalStatus'), searchResultsEl = document.getElementById('searchResults'), threadsEl = document.getElementById('threads'), messagesEl = document.getElementById('messages'), activePeerNameEl = document.getElementById('activePeerName'), activePeerStatusEl = document.getElementById('activePeerStatus');
+    const callOverlay = document.getElementById('callOverlay'), callPeerNameEl = document.getElementById('callPeerName'), callStateTextEl = document.getElementById('callStateText'), incomingButtonsEl = document.getElementById('incomingButtons'), activeCallButtonsEl = document.getElementById('activeCallButtons'), muteBtnEl = document.getElementById('muteBtn');
+    const norm = u => String(u || '').trim().toLowerCase(), makeDmRoom = (u1, u2) => 'dm:' + [norm(u1), norm(u2)].sort().join('__');
+    const nowTime = () => new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+    const saveThreads = () => localStorage.setItem(THREADS_KEY, JSON.stringify(threads));
+    const showScreen = t => { [authScreen, forgotEmailScreen, verifyCodeScreen, newPasswordScreen, listScreen, chatScreen].forEach(s => s.classList.remove('active')); t.classList.add('active'); };
+    function switchAuthTab(mode) { authErrEl.textContent = ''; if (mode === 'register') { tabLoginBtn.classList.remove('active'); tabRegisterBtn.classList.add('active'); loginPanel.classList.remove('active'); registerPanel.classList.add('active'); } else { tabRegisterBtn.classList.remove('active'); tabLoginBtn.classList.add('active'); registerPanel.classList.remove('active'); loginPanel.classList.add('active'); } }
+    function openForgotEmailScreen() { resetEmailMsgEl.className = 'auth-err'; resetEmailMsgEl.textContent = ''; document.getElementById('resetEmailInput').value = resetEmail || ''; showScreen(forgotEmailScreen); }
+    function backToLoginFromReset() { switchAuthTab('login'); showScreen(authScreen); }
+    function requestResetCode() { const email = norm(document.getElementById('resetEmailInput').value); if (!email) { resetEmailMsgEl.className = 'auth-err'; resetEmailMsgEl.textContent = 'أدخل البريد الإلكتروني المرتبط بالحساب'; return; } resetEmail = email; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'send_reset_code', email })); else { resetEmailMsgEl.className = 'auth-err'; resetEmailMsgEl.textContent = 'تعذر الاتصال بالسيرفر، أعد المحاولة'; } }
+    function submitVerifyCode() { const code = String(document.getElementById('resetCodeInput').value || '').trim(); if (!code) { verifyCodeMsgEl.className = 'auth-err'; verifyCodeMsgEl.textContent = 'أدخل رمز التحقق'; return; } resetCode = code; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'verify_reset_code', email: resetEmail, code })); else { verifyCodeMsgEl.className = 'auth-err'; verifyCodeMsgEl.textContent = 'تعذر الاتصال بالسيرفر، أعد المحاولة'; } }
+    function submitNewPassword() { const p1 = String(document.getElementById('newPasswordInput').value || ''), p2 = String(document.getElementById('confirmPasswordInput').value || ''); if (!p1 || p1.length < 3) { newPassMsgEl.className = 'auth-err'; newPassMsgEl.textContent = 'أدخل كلمة مرور جديدة صالحة'; return; } if (p1 !== p2) { newPassMsgEl.className = 'auth-err'; newPassMsgEl.textContent = 'كلمتا المرور غير متطابقتين'; return; } if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'set_new_password', email: resetEmail, code: resetCode, newPassword: p1 })); else { newPassMsgEl.className = 'auth-err'; newPassMsgEl.textContent = 'تعذر الاتصال بالسيرفر، أعد المحاولة'; } }
+    function sendAuthIfReady() { if (myProfile && myProfile.username && myProfile.password && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: pendingAuthMode === 'register' ? 'register' : 'login', username: myProfile.username, password: myProfile.password, email: myProfile.email || '' })); }
+    function submitLogin() { const username = norm(document.getElementById('loginUsername').value), password = String(document.getElementById('loginPassword').value || ''); if (!username || !password) { authErrEl.className = 'auth-err'; authErrEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور معاً'; return; } authErrEl.textContent = ''; pendingAuthMode = 'login'; myProfile = { username, password, email: '' }; localStorage.setItem(PROFILE_KEY, JSON.stringify(myProfile)); sendAuthIfReady(); showScreen(listScreen); renderThreads(); }
+    function submitRegister() { const username = norm(document.getElementById('regUsername').value), password = String(document.getElementById('regPassword').value || ''), email = norm(document.getElementById('regEmail').value); if (!username || !password || !email) { authErrEl.className = 'auth-err'; authErrEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور والبريد الإلكتروني'; return; } authErrEl.textContent = ''; pendingAuthMode = 'register'; myProfile = { username, password, email }; localStorage.setItem(PROFILE_KEY, JSON.stringify(myProfile)); sendAuthIfReady(); showScreen(listScreen); renderThreads(); }
+    function logoutAccount() { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'logout' })); myProfile = null; activePeer = ''; activeRoom = ''; localStorage.removeItem(PROFILE_KEY); document.getElementById('loginUsername').value = ''; document.getElementById('loginPassword').value = ''; document.getElementById('regUsername').value = ''; document.getElementById('regPassword').value = ''; document.getElementById('regEmail').value = ''; authErrEl.textContent = ''; switchAuthTab('login'); showScreen(authScreen); }
+    function runUserSearch() { const q = norm(document.getElementById('searchInput').value); if (!q) { searchResultsEl.classList.remove('show'); searchResultsEl.innerHTML = ''; return; } if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'search_users', query: q })); }
+    function renderSearchResults(list) { const me = myProfile ? norm(myProfile.username) : ''; const filtered = (list || []).filter(u => norm(u.username) !== me); searchResultsEl.innerHTML = ''; searchResultsEl.classList.add('show'); if (!filtered.length) { searchResultsEl.innerHTML = '<div style="padding:12px 16px;color:#8696a0;font-size:13px;">لا توجد نتائج مطابقة</div>'; return; } filtered.forEach(u => { const item = document.createElement('div'); item.className = 'thread-item'; item.onclick = () => openChatWith(u.username, u.email); const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = u.username.charAt(0).toUpperCase(); const main = document.createElement('div'); main.className = 'thread-main'; const nameDiv = document.createElement('div'); nameDiv.className = 'thread-name'; nameDiv.textContent = '@' + u.username; const subDiv = document.createElement('div'); subDiv.className = 'thread-last'; subDiv.textContent = u.email || ''; const statusDiv = document.createElement('div'); statusDiv.className = 'thread-time'; statusDiv.style.color = u.online ? '#00a884' : '#8696a0'; statusDiv.textContent = u.online ? 'متصل' : 'غير متصل'; main.append(nameDiv, subDiv); item.append(avatar, main, statusDiv); searchResultsEl.appendChild(item); }); }
+    function ensureThread(peerUsername, peerEmail = '') { const peer = norm(peerUsername); if (!peer) return null; let t = threads.find(x => norm(x.peer) === peer); if (!t) { t = { peer, email: peerEmail || '', messages: [], queue: [], updatedAt: Date.now() }; threads.unshift(t); saveThreads(); } else if (peerEmail && !t.email) { t.email = peerEmail; saveThreads(); } return t; }
+    function renderThreads() { threadsEl.innerHTML = ''; if (!threads.length) { threadsEl.innerHTML = '<div style="padding:24px;text-align:center;color:#8696a0;">ابحث عن اسم مستخدم في الأعلى لبدء محادثة جديدة.</div>'; return; } [...threads].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).forEach(t => { const lastMsg = t.messages && t.messages.length ? t.messages[t.messages.length - 1] : null; const item = document.createElement('div'); item.className = 'thread-item'; item.onclick = () => openChatWith(t.peer, t.email); const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = t.peer.charAt(0).toUpperCase(); const main = document.createElement('div'); main.className = 'thread-main'; const nameDiv = document.createElement('div'); nameDiv.className = 'thread-name'; nameDiv.textContent = '@' + t.peer; const lastDiv = document.createElement('div'); lastDiv.className = 'thread-last'; lastDiv.textContent = lastMsg ? lastMsg.text : (t.email || 'اضغط لفتح المحادثة'); const timeDiv = document.createElement('div'); timeDiv.className = 'thread-time'; timeDiv.textContent = lastMsg ? (lastMsg.time || '') : ''; main.append(nameDiv, lastDiv); item.append(avatar, main, timeDiv); threadsEl.appendChild(item); }); }
+    function renderMessages() { const t = ensureThread(activePeer); messagesEl.innerHTML = ''; if (!t) return; activePeerNameEl.textContent = '@' + t.peer; if (!t.messages || !t.messages.length) { const empty = document.createElement('div'); empty.className = 'empty-chat'; empty.textContent = 'لا توجد رسائل بعد مع @' + t.peer + ' — اكتب أول رسالة في الأسفل أو اضغط مكالمة.'; messagesEl.appendChild(empty); return; } t.messages.forEach(m => { const div = document.createElement('div'); div.className = 'bubble ' + (m.isMe ? 'me' : 'them') + (m.pending ? ' pending' : ''); const body = document.createElement('div'); body.textContent = m.text; const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = (m.time || '') + (m.pending ? ' • بانتظار الإرسال' : ''); div.append(body, meta); messagesEl.appendChild(div); }); messagesEl.scrollTop = messagesEl.scrollHeight; }
+    function openChatWith(peerUsername, peerEmail = '') { if (!myProfile) { showScreen(authScreen); return; } const peer = norm(peerUsername); ensureThread(peer, peerEmail); activePeer = peer; activeRoom = makeDmRoom(myProfile.username, peer); showScreen(chatScreen); renderMessages(); if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'join', room: activeRoom })); flushQueue(ensureThread(peer)); } }
+    function backToList() { activePeer = ''; activeRoom = ''; showScreen(listScreen); renderThreads(); }
+    function appendMessage(peerUsername, text, isMe, pending = false, id = Date.now() + '_' + Math.random()) { const t = ensureThread(peerUsername); if (!t) return id; t.messages = t.messages || []; t.messages.push({ id, text, isMe, pending, time: nowTime() }); t.updatedAt = Date.now(); saveThreads(); renderThreads(); if (norm(activePeer) === norm(peerUsername)) renderMessages(); return id; }
+    function markSent(peerUsername, id) { const t = ensureThread(peerUsername); if (!t) return; t.messages = (t.messages || []).map(m => m.id === id ? { ...m, pending: false } : m); saveThreads(); if (norm(activePeer) === norm(peerUsername)) renderMessages(); }
+    function flushQueue(t) { if (!t || !myProfile || !ws || ws.readyState !== WebSocket.OPEN || !t.queue || !t.queue.length) return; const rem = []; t.queue.forEach(item => { try { ws.send(JSON.stringify({ type: 'dm', from: myProfile.username, to: t.peer, text: item.text })); markSent(t.peer, item.id); } catch { rem.push(item); } }); t.queue = rem; saveThreads(); }
+    function sendMessage() { if (!myProfile) { showScreen(authScreen); return; } if (!activePeer) return; const input = document.getElementById('msgInput'), text = input.value.trim(); if (!text) return; input.value = ''; const t = ensureThread(activePeer); if (ws && ws.readyState === WebSocket.OPEN) { appendMessage(activePeer, text, true, false); ws.send(JSON.stringify({ type: 'dm', from: myProfile.username, to: activePeer, text })); } else { const id = appendMessage(activePeer, text, true, true); t.queue = t.queue || []; t.queue.push({ id, text }); saveThreads(); } }
+    function showCallUI(mode, titleText, subText) { callPeerNameEl.textContent = titleText; callStateTextEl.textContent = subText; incomingButtonsEl.style.display = mode === 'incoming' ? 'flex' : 'none'; activeCallButtonsEl.style.display = mode === 'active' ? 'flex' : 'none'; callOverlay.classList.add('show'); }
+    function hideCallUI() { callOverlay.classList.remove('show'); incomingButtonsEl.style.display = 'none'; activeCallButtonsEl.style.display = 'none'; }
+    function currentCallRoom() { return activeRoom || ((myProfile && pendingCaller) ? makeDmRoom(myProfile.username, pendingCaller) : ''); }
+    async function setupPeer() { if (pc) { pc.close(); pc = null; } const roomForCall = currentCallRoom(); pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); pc.ontrack = e => { document.getElementById('remoteAudio').srcObject = e.streams[0]; }; pc.onicecandidate = e => { if (e.candidate && ws && ws.readyState === WebSocket.OPEN && roomForCall) ws.send(JSON.stringify({ type: 'ice', room: roomForCall, candidate: e.candidate })); }; localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); localStream.getTracks().forEach(t => pc.addTrack(t, localStream)); isMuted = false; muteBtnEl.textContent = 'كتم الصوت'; }
+    async function startCall() { if (!activePeer || !myProfile) return; activeRoom = makeDmRoom(myProfile.username, activePeer); ws.send(JSON.stringify({ type: 'join', room: activeRoom })); try { showCallUI('active', '@' + activePeer, 'جاري الاتصال...'); await setupPeer(); const offer = await pc.createOffer(); await pc.setLocalDescription(offer); ws.send(JSON.stringify({ type: 'offer', room: activeRoom, offer })); } catch { endCall(false); appendMessage(activePeer, 'تعذر بدء المكالمة (تحقق من إذن الميكروفون)', true, false); } }
+    async function acceptCall() { if (!pendingOffer || !myProfile) return; const caller = norm(pendingCaller || activePeer); if (caller) openChatWith(caller); const roomForCall = currentCallRoom(); if (roomForCall && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'join', room: roomForCall })); try { showCallUI('active', '@' + (caller || 'مكالمة صوتية'), 'متصل الآن'); await setupPeer(); await pc.setRemoteDescription(new RTCSessionDescription(pendingOffer)); const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); ws.send(JSON.stringify({ type: 'answer', room: roomForCall, answer })); pendingOffer = null; } catch { endCall(false); } }
+    function rejectCall() { const roomForCall = currentCallRoom(); if (ws && ws.readyState === WebSocket.OPEN && roomForCall) ws.send(JSON.stringify({ type: 'reject', room: roomForCall })); pendingOffer = null; pendingCaller = ''; hideCallUI(); if (activePeer) appendMessage(activePeer, 'تم رفض المكالمة', true, false); }
+    function toggleMute() { if (!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; }); muteBtnEl.textContent = isMuted ? 'إلغاء الكتم' : 'كتم الصوت'; }
+    function endCall(notifyPeer) { const roomForCall = currentCallRoom(); if (notifyPeer && ws && ws.readyState === WebSocket.OPEN && roomForCall) ws.send(JSON.stringify({ type: 'hangup', room: roomForCall })); if (pc) { pc.close(); pc = null; } if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; } pendingOffer = null; pendingCaller = ''; hideCallUI(); }
+    function connectWS() { clearTimeout(reconnectTimer); globalStatusEl.textContent = 'جاري الاتصال...'; activePeerStatusEl.textContent = 'جاري الاتصال...'; ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host); ws.onopen = () => { globalStatusEl.textContent = myProfile ? ('متصل • @' + myProfile.username) : 'متصل'; activePeerStatusEl.textContent = 'متصل'; sendAuthIfReady(); if (activeRoom) ws.send(JSON.stringify({ type: 'join', room: activeRoom })); if (activePeer) flushQueue(ensureThread(activePeer)); }; ws.onclose = () => { globalStatusEl.textContent = 'انقطع الاتصال - إعادة المحاولة...'; activePeerStatusEl.textContent = 'انقطع الاتصال...'; reconnectTimer = setTimeout(connectWS, 2000); }; ws.onerror = () => ws.close(); ws.onmessage = async e => { const data = JSON.parse(e.data); if (data.type === 'auth_result') { if (!data.ok && data.error) { authErrEl.className = 'auth-err'; authErrEl.textContent = data.error; myProfile = null; localStorage.removeItem(PROFILE_KEY); showScreen(authScreen); } else if (data.ok) { globalStatusEl.textContent = 'متصل • @' + data.username; } return; } if (data.type === 'reset_code_sent') { if (!data.ok) { resetEmailMsgEl.className = 'auth-err'; resetEmailMsgEl.textContent = data.error || 'تعذر إرسال الرمز'; } else { verifyCodeMsgEl.className = data.previewCode ? 'auth-ok' : 'auth-sub'; verifyCodeHintEl.textContent = 'تم تجهيز رمز التحقق للحساب @' + data.username + ' (' + data.email + ')'; verifyCodeMsgEl.textContent = data.previewCode ? ('رمز التحقق التجريبي: ' + data.previewCode) : 'تم إرسال الرمز إلى بريدك الإلكتروني'; document.getElementById('resetCodeInput').value = ''; showScreen(verifyCodeScreen); } return; } if (data.type === 'verify_code_result') { if (!data.ok) { verifyCodeMsgEl.className = 'auth-err'; verifyCodeMsgEl.textContent = data.error || 'الرمز غير صحيح'; } else { newPassMsgEl.textContent = ''; newPassHintEl.textContent = 'إنشاء كلمة مرور جديدة للحساب @' + data.username; document.getElementById('newPasswordInput').value = ''; document.getElementById('confirmPasswordInput').value = ''; showScreen(newPasswordScreen); } return; } if (data.type === 'new_password_result') { if (!data.ok) { newPassMsgEl.className = 'auth-err'; newPassMsgEl.textContent = data.error || 'تعذر تحديث كلمة المرور'; } else { switchAuthTab('login'); document.getElementById('loginUsername').value = data.username; document.getElementById('loginPassword').value = ''; authErrEl.className = 'auth-ok'; authErrEl.textContent = 'تم تحديث كلمة المرور بنجاح، سجل الدخول بكلمة المرور الجديدة'; showScreen(authScreen); } return; } if (data.type === 'logout_result') { return; } if (data.type === 'search_results') { renderSearchResults(data.users); return; } if (data.type === 'dm') { const sender = norm(data.from); if (sender) { ensureThread(sender); appendMessage(sender, data.text, false, false); if (norm(activePeer) !== sender) { globalStatusEl.textContent = 'رسالة جديدة من @' + sender; } } return; } if (data.type === 'dm_status' && data.delivered === false) { if (norm(activePeer) === norm(data.to)) { activePeerStatusEl.textContent = 'غير متصل حالياً (سيصله عند فتحه للتطبيق)'; } return; } const expectedRoom = currentCallRoom(); if (!expectedRoom || data.room !== expectedRoom) return; if (data.type === 'offer') { pendingOffer = data.offer; pendingCaller = norm(data.from) || activePeer; showCallUI('incoming', '@' + (pendingCaller || 'مكالمة واردة'), 'مكالمة صوتية واردة...'); } else if (data.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); callStateTextEl.textContent = 'متصل الآن'; } else if (data.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } else if (data.type === 'reject') { endCall(false); if (activePeer) appendMessage(activePeer, 'تم رفض المكالمة من الطرف الآخر', false, false); } else if (data.type === 'hangup') { endCall(false); if (activePeer) appendMessage(activePeer, 'تم إنهاء المكالمة', false, false); } }; }
     if (myProfile && myProfile.username && myProfile.password) { showScreen(listScreen); renderThreads(); } else showScreen(authScreen);
     connectWS();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
