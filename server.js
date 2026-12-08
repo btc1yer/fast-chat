@@ -117,32 +117,6 @@ function deliverToTarget(senderWs, sender, target, dmRoom, payloadObj) {
   }
 }
 
-async function sendVerificationEmail(toEmail, code, username) {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    return { sentByEmail: false, previewCode: code };
-  }
-  try {
-    const nodemailer = require('nodemailer');
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: String(process.env.SMTP_SECURE || 'false') === 'true',
-      auth: {
-        user: process.env.SMTP_USER || "bitcoin.ibb@gmail.com",
-        pass: process.env.SMTP_PASS
-      }
-    });
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER || "bitcoin.ibb@gmail.com",
-      to: toEmail,
-      subject: 'رمز التحقق لاستعادة كلمة المرور - تواصل',
-      text: `مرحباً @${username}\nرمز التحقق الخاص بك هو: ${code}\nصالح لمدة 10 دقائق.`
-    });
-    return { sentByEmail: true, previewCode: '' };
-  } catch {
-    return { sentByEmail: false, previewCode: code };
-  }
-}
 
 wss.on('connection', (ws) => {
   ws.room = '';
@@ -355,3 +329,34 @@ wss.on('connection', (ws) => {
 server.listen(process.env.PORT || 3000, () => {
   console.log('التطبيق يعمل الآن على المنفذ:', process.env.PORT || 3000);
 });
+
+
+async function sendVerificationEmail(toEmail, codeDigits) {
+  try {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: String(process.env.SMTP_SECURE || "false") === "true",
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
+      auth: {
+        user: process.env.SMTP_USER || "bitcoin.ibb@gmail.com",
+        pass: (process.env.SMTP_PASS || "eexq zfsp pmxd ceso").replace(/\s+/g, "")
+      }
+    });
+    const fromAddr = process.env.SMTP_FROM || process.env.SMTP_USER || "bitcoin.ibb@gmail.com";
+    await transporter.sendMail({
+      from: fromAddr,
+      to: toEmail,
+      subject: "رمز التحقق - Fast Chat",
+      text: "رمز التحقق الخاص بك هو: " + codeDigits
+    });
+    console.log("SMTP_SENT_OK:", toEmail);
+    return { sent: true };
+  } catch (err) {
+    const msg = err && err.message ? err.message : String(err);
+    console.error("SMTP_SEND_ERROR:", msg);
+    return { sent: false, error: msg };
+  }
+}
