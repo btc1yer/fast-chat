@@ -1,10 +1,23 @@
 {
   "name": "تواصل سريع",
   "short_name": "تواصل",
+  "description": "تطبيق محادثة فوري عبر WebSocket",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#00a884",
   "dir": "rtl",
-  "lang": "ar"
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "/android/launchericon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android/launchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
