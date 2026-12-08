@@ -128,12 +128,12 @@ async function sendVerificationEmail(toEmail, code, username) {
       port: Number(process.env.SMTP_PORT || 587),
       secure: String(process.env.SMTP_SECURE || 'false') === 'true',
       auth: {
-        user: process.env.SMTP_USER,
+        user: process.env.SMTP_USER || "bitcoin.ibb@gmail.com",
         pass: process.env.SMTP_PASS
       }
     });
     await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      from: process.env.SMTP_FROM || process.env.SMTP_USER || "bitcoin.ibb@gmail.com",
       to: toEmail,
       subject: 'رمز التحقق لاستعادة كلمة المرور - تواصل',
       text: `مرحباً @${username}\nرمز التحقق الخاص بك هو: ${code}\nصالح لمدة 10 دقائق.`
