@@ -69,27 +69,44 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    if (payload.type === 'auth') {
+    if (payload.type === 'login') {
       const username = normalizeUsername(payload.username);
       const password = String(payload.password || '');
-      const email = String(payload.email || '').trim().toLowerCase();
-
       if (!username || !password) {
         ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'أدخل اسم المستخدم وكلمة المرور' }));
         return;
       }
 
       const existing = users.get(username);
-      if (existing) {
-        if (existing.password !== password) {
-          ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'كلمة المرور غير صحيحة' }));
-          return;
-        }
-        const finalEmail = email || existing.email || '';
-        users.set(username, { ...existing, email: finalEmail, online: true });
-        ws.username = username;
-        socketToUser.set(ws, username);
-        ws.send(JSON.stringify({ type: 'auth_result', ok: true, username, email: finalEmail, password }));
+      if (!existing) {
+        ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'الحساب غير موجود، انتقل إلى إنشاء حساب أولاً' }));
+        return;
+      }
+
+      if (existing.password !== password) {
+        ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'كلمة المرور غير صحيحة' }));
+        return;
+      }
+
+      users.set(username, { ...existing, online: true });
+      ws.username = username;
+      socketToUser.set(ws, username);
+      ws.send(JSON.stringify({ type: 'auth_result', ok: true, username, email: existing.email || '', password }));
+      return;
+    }
+
+    if (payload.type === 'register') {
+      const username = normalizeUsername(payload.username);
+      const password = String(payload.password || '');
+      const email = String(payload.email || '').trim().toLowerCase();
+
+      if (!username || !password || !email) {
+        ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'أدخل اسم المستخدم وكلمة المرور والبريد الإلكتروني' }));
+        return;
+      }
+
+      if (users.has(username)) {
+        ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'اسم المستخدم مسجل مسبقاً، استخدم صفحة تسجيل الدخول' }));
         return;
       }
 

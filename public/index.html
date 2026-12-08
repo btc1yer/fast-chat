@@ -12,19 +12,25 @@
     .screen { display: none; flex-direction: column; height: 100%; width: 100%; min-height: 0; }
     .screen.active { display: flex; }
     .auth-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px; gap: 12px; max-width: 420px; width: 100%; margin: 0 auto; overflow-y: auto; }
-    .auth-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 4px; }
-    .auth-sub { font-size: 13px; color: #8696a0; text-align: center; margin-bottom: 8px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #111b21; padding: 6px; border-radius: 12px; border: 1px solid #222e35; }
+    .tab-btn { padding: 10px; border-radius: 9px; border: none; background: transparent; color: #8696a0; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .tab-btn.active { background: #00a884; color: #fff; }
+    .auth-panel { display: none; flex-direction: column; gap: 12px; }
+    .auth-panel.active { display: flex; }
+    .auth-title { font-size: 20px; font-weight: bold; text-align: center; margin-top: 4px; }
+    .auth-sub { font-size: 13px; color: #8696a0; text-align: center; }
     .auth-input { padding: 12px 14px; border-radius: 10px; border: 1px solid #2a3942; background: #202c33; color: #fff; font-size: 14px; }
     .auth-err { color: #ff6b6b; font-size: 12px; min-height: 18px; text-align: center; line-height: 1.5; }
     .auth-ok { color: #00a884; font-size: 12px; min-height: 18px; text-align: center; line-height: 1.5; }
-    .recover-box { background: #111b21; border: 1px solid #2a3942; border-radius: 12px; padding: 14px; display: none; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .recover-footer { margin-top: 8px; border-top: 1px solid #1e2a30; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .recover-box { background: #111b21; border: 1px solid #2a3942; border-radius: 12px; padding: 12px; display: none; flex-direction: column; gap: 10px; }
     .recover-box.show { display: flex; }
     .wa-header { background: #202c33; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #2a3942; flex-shrink: 0; }
     .wa-title { font-size: 18px; font-weight: bold; }
     .wa-sub { font-size: 11px; color: #00a884; margin-top: 2px; direction: ltr; text-align: right; }
     .search-box { background: #111b21; padding: 10px 12px; display: flex; gap: 8px; border-bottom: 1px solid #222e35; flex-shrink: 0; }
     .search-box input { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid #2a3942; background: #202c33; color: #fff; font-size: 13px; }
-    .btn { padding: 9px 14px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; color: #fff; flex-shrink: 0; font-size: 13px; }
+    .btn { padding: 10px 14px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; color: #fff; flex-shrink: 0; font-size: 13px; }
     .btn-green { background: #00a884; }
     .btn-blue { background: #027eb5; }
     .btn-red { background: #d9383a; }
@@ -64,22 +70,42 @@
 <body>
   <div id="authScreen" class="screen">
     <div class="auth-wrap">
-      <button class="btn btn-gray" onclick="toggleRecoverBox()">استعادة كلمة المرور عبر البريد الإلكتروني</button>
-
-      <div id="recoverBox" class="recover-box">
-        <div style="font-size:13px;font-weight:bold;">استعادة كلمة المرور</div>
-        <input id="recoverEmail" class="auth-input" type="email" placeholder="أدخل البريد الإلكتروني المسجل..." autocomplete="off" />
-        <button class="btn btn-blue" onclick="submitRecoverPassword()">إرسال / عرض كلمة المرور</button>
-        <div id="recoverResult" class="auth-ok"></div>
+      <div class="auth-tabs">
+        <button id="tabLoginBtn" class="tab-btn active" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+        <button id="tabRegisterBtn" class="tab-btn" onclick="switchAuthTab('register')">إنشاء حساب</button>
       </div>
 
-      <div class="auth-title">تسجيل الدخول</div>
-      <div class="auth-sub">سجّل باسم المستخدم وكلمة المرور (والبريد لاستعادة كلمة المرور)</div>
-      <input id="regUsername" class="auth-input" placeholder="اسم المستخدم" autocomplete="off" />
-      <input id="regPassword" class="auth-input" type="password" placeholder="كلمة المرور" autocomplete="off" />
-      <input id="regEmail" class="auth-input" type="email" placeholder="البريد الإلكتروني (لاستعادة كلمة المرور)" autocomplete="off" />
-      <button class="btn btn-green" onclick="submitAuth()">دخول</button>
+      <!-- صفحة تسجيل الدخول إلى حساب حالي -->
+      <div id="loginPanel" class="auth-panel active">
+        <div class="auth-title">تسجيل الدخول إلى حساب حالي</div>
+        <div class="auth-sub">أدخل اسم المستخدم وكلمة المرور للدخول</div>
+        <input id="loginUsername" class="auth-input" placeholder="اسم المستخدم" autocomplete="off" />
+        <input id="loginPassword" class="auth-input" type="password" placeholder="كلمة المرور" autocomplete="off" />
+        <button class="btn btn-green" onclick="submitLogin()">تسجيل الدخول</button>
+      </div>
+
+      <!-- صفحة إنشاء حساب جديد -->
+      <div id="registerPanel" class="auth-panel">
+        <div class="auth-title">إنشاء حساب جديد</div>
+        <div class="auth-sub">اختر اسم مستخدم وكلمة مرور وبريداً إلكترونياً</div>
+        <input id="regUsername" class="auth-input" placeholder="اسم المستخدم" autocomplete="off" />
+        <input id="regPassword" class="auth-input" type="password" placeholder="كلمة المرور" autocomplete="off" />
+        <input id="regEmail" class="auth-input" type="email" placeholder="البريد الإلكتروني" autocomplete="off" />
+        <button class="btn btn-blue" onclick="submitRegister()">إنشاء الحساب</button>
+      </div>
+
       <div id="authErr" class="auth-err"></div>
+
+      <!-- خيار أسفل الشاشة لاستعادة كلمة المرور عن طريق البريد الإلكتروني -->
+      <div class="recover-footer">
+        <button class="btn btn-gray" onclick="toggleRecoverBox()">استعادة كلمة المرور عن طريق البريد الإلكتروني</button>
+        <div id="recoverBox" class="recover-box">
+          <div style="font-size:13px;font-weight:bold;">استعادة كلمة المرور</div>
+          <input id="recoverEmail" class="auth-input" type="email" placeholder="أدخل البريد الإلكتروني المسجل..." autocomplete="off" />
+          <button class="btn btn-blue" onclick="submitRecoverPassword()">استعادة كلمة المرور</button>
+          <div id="recoverResult" class="auth-ok"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -117,11 +143,12 @@
   </div>
   <audio id="remoteAudio" autoplay></audio>
   <script>
-    const PROFILE_KEY = 'fastchat_profile_v2', THREADS_KEY = 'fastchat_user_threads_v1';
+    const PROFILE_KEY = 'fastchat_profile_v3', THREADS_KEY = 'fastchat_user_threads_v1';
     let myProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
     let threads = JSON.parse(localStorage.getItem(THREADS_KEY) || '[]');
-    let activePeer = '', activeRoom = '', ws, pc, localStream, pendingOffer = null, pendingCaller = '', isMuted = false, reconnectTimer;
+    let activePeer = '', activeRoom = '', ws, pc, localStream, pendingOffer = null, pendingCaller = '', isMuted = false, reconnectTimer, pendingAuthMode = 'login';
     const authScreen = document.getElementById('authScreen'), listScreen = document.getElementById('listScreen'), chatScreen = document.getElementById('chatScreen');
+    const tabLoginBtn = document.getElementById('tabLoginBtn'), tabRegisterBtn = document.getElementById('tabRegisterBtn'), loginPanel = document.getElementById('loginPanel'), registerPanel = document.getElementById('registerPanel');
     const authErrEl = document.getElementById('authErr'), recoverBoxEl = document.getElementById('recoverBox'), recoverResultEl = document.getElementById('recoverResult');
     const globalStatusEl = document.getElementById('globalStatus'), searchResultsEl = document.getElementById('searchResults'), threadsEl = document.getElementById('threads'), messagesEl = document.getElementById('messages'), activePeerNameEl = document.getElementById('activePeerName'), activePeerStatusEl = document.getElementById('activePeerStatus');
     const callOverlay = document.getElementById('callOverlay'), callPeerNameEl = document.getElementById('callPeerName'), callStateTextEl = document.getElementById('callStateText'), incomingButtonsEl = document.getElementById('incomingButtons'), activeCallButtonsEl = document.getElementById('activeCallButtons'), muteBtnEl = document.getElementById('muteBtn');
@@ -130,6 +157,21 @@
     const nowTime = () => new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
     const saveThreads = () => localStorage.setItem(THREADS_KEY, JSON.stringify(threads));
     const showScreen = t => { [authScreen, listScreen, chatScreen].forEach(s => s.classList.remove('active')); t.classList.add('active'); };
+
+    function switchAuthTab(mode) {
+      authErrEl.textContent = '';
+      if (mode === 'register') {
+        tabLoginBtn.classList.remove('active');
+        tabRegisterBtn.classList.add('active');
+        loginPanel.classList.remove('active');
+        registerPanel.classList.add('active');
+      } else {
+        tabRegisterBtn.classList.remove('active');
+        tabLoginBtn.classList.add('active');
+        registerPanel.classList.remove('active');
+        loginPanel.classList.add('active');
+      }
+    }
 
     function toggleRecoverBox() {
       recoverBoxEl.classList.toggle('show');
@@ -155,7 +197,7 @@
     function sendAuthIfReady() {
       if (myProfile && myProfile.username && myProfile.password && ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({
-          type: 'auth',
+          type: pendingAuthMode === 'register' ? 'register' : 'login',
           username: myProfile.username,
           password: myProfile.password,
           email: myProfile.email || ''
@@ -163,15 +205,32 @@
       }
     }
 
-    function submitAuth() {
-      const username = norm(document.getElementById('regUsername').value);
-      const password = String(document.getElementById('regPassword').value || '');
-      const email = String(document.getElementById('regEmail').value || '').trim().toLowerCase();
+    function submitLogin() {
+      const username = norm(document.getElementById('loginUsername').value);
+      const password = String(document.getElementById('loginPassword').value || '');
       if (!username || !password) {
         authErrEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور معاً';
         return;
       }
       authErrEl.textContent = '';
+      pendingAuthMode = 'login';
+      myProfile = { username, password, email: '' };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(myProfile));
+      sendAuthIfReady();
+      showScreen(listScreen);
+      renderThreads();
+    }
+
+    function submitRegister() {
+      const username = norm(document.getElementById('regUsername').value);
+      const password = String(document.getElementById('regPassword').value || '');
+      const email = String(document.getElementById('regEmail').value || '').trim().toLowerCase();
+      if (!username || !password || !email) {
+        authErrEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور والبريد الإلكتروني';
+        return;
+      }
+      authErrEl.textContent = '';
+      pendingAuthMode = 'register';
       myProfile = { username, password, email };
       localStorage.setItem(PROFILE_KEY, JSON.stringify(myProfile));
       sendAuthIfReady();
@@ -187,10 +246,13 @@
       activePeer = '';
       activeRoom = '';
       localStorage.removeItem(PROFILE_KEY);
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPassword').value = '';
       document.getElementById('regUsername').value = '';
       document.getElementById('regPassword').value = '';
       document.getElementById('regEmail').value = '';
       authErrEl.textContent = '';
+      switchAuthTab('login');
       showScreen(authScreen);
     }
 
