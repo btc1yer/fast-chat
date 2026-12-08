@@ -8,6 +8,7 @@ const wss = new WebSocket.Server({ server });
 
 app.use(express.static('public'));
 
+// username -> { username, email, password, online }
 const users = new Map();
 const socketToUser = new WeakMap();
 const rooms = new Map();
@@ -68,22 +69,73 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    if (payload.type === 'register') {
+    if (payload.type === 'auth') {
       const username = normalizeUsername(payload.username);
+      const password = String(payload.password || '');
       const email = String(payload.email || '').trim().toLowerCase();
-      if (!username || !email) {
-        ws.send(JSON.stringify({ type: 'register_result', ok: false, error: 'أدخل اسم المستخدم والبريد الإلكتروني' }));
+
+      if (!username || !password) {
+        ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'أدخل اسم المستخدم وكلمة المرور' }));
         return;
       }
+
       const existing = users.get(username);
-      if (existing && existing.email && existing.email !== email) {
-        ws.send(JSON.stringify({ type: 'register_result', ok: false, error: 'اسم المستخدم مسجل ببريد آخر' }));
+      if (existing) {
+        if (existing.password !== password) {
+          ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'كلمة المرور غير صحيحة' }));
+          return;
+        }
+        const finalEmail = email || existing.email || '';
+        users.set(username, { ...existing, email: finalEmail, online: true });
+        ws.username = username;
+        socketToUser.set(ws, username);
+        ws.send(JSON.stringify({ type: 'auth_result', ok: true, username, email: finalEmail, password }));
         return;
       }
-      users.set(username, { username, email, online: true });
+
+      users.set(username, { username, email, password, online: true });
       ws.username = username;
       socketToUser.set(ws, username);
-      ws.send(JSON.stringify({ type: 'register_result', ok: true, username, email }));
+      ws.send(JSON.stringify({ type: 'auth_result', ok: true, username, email, password }));
+      return;
+    }
+
+    if (payload.type === 'recover_password') {
+      const email = String(payload.email || '').trim().toLowerCase();
+      if (!email) {
+        ws.send(JSON.stringify({ type: 'recover_result', ok: false, error: 'أدخل البريد الإلكتروني أولاً' }));
+        return;
+      }
+
+      let found = null;
+      users.forEach((u) => {
+        if (!found && String(u.email || '').trim().toLowerCase() === email) {
+          found = u;
+        }
+      });
+
+      if (!found) {
+        ws.send(JSON.stringify({ type: 'recover_result', ok: false, error: 'لم يتم العثور على حساب بهذا البريد الإلكتروني' }));
+        return;
+      }
+
+      ws.send(JSON.stringify({
+        type: 'recover_result',
+        ok: true,
+        username: found.username,
+        password: found.password
+      }));
+      return;
+    }
+
+    if (payload.type === 'logout') {
+      const uname = ws.username || socketToUser.get(ws);
+      if (uname && users.has(uname)) {
+        users.set(uname, { ...users.get(uname), online: false });
+      }
+      ws.username = '';
+      joinRoom(ws, '');
+      ws.send(JSON.stringify({ type: 'logout_result', ok: true }));
       return;
     }
 

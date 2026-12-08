@@ -11,17 +11,20 @@
     html, body { font-family: sans-serif; background: #0b141a; color: #e9edef; margin: 0; height: 100dvh; min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
     .screen { display: none; flex-direction: column; height: 100%; width: 100%; min-height: 0; }
     .screen.active { display: flex; }
-    .auth-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px; gap: 12px; max-width: 420px; width: 100%; margin: 0 auto; }
+    .auth-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px; gap: 12px; max-width: 420px; width: 100%; margin: 0 auto; overflow-y: auto; }
     .auth-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 4px; }
-    .auth-sub { font-size: 13px; color: #8696a0; text-align: center; margin-bottom: 10px; }
+    .auth-sub { font-size: 13px; color: #8696a0; text-align: center; margin-bottom: 8px; }
     .auth-input { padding: 12px 14px; border-radius: 10px; border: 1px solid #2a3942; background: #202c33; color: #fff; font-size: 14px; }
-    .auth-err { color: #ff6b6b; font-size: 12px; min-height: 18px; text-align: center; }
+    .auth-err { color: #ff6b6b; font-size: 12px; min-height: 18px; text-align: center; line-height: 1.5; }
+    .auth-ok { color: #00a884; font-size: 12px; min-height: 18px; text-align: center; line-height: 1.5; }
+    .recover-box { background: #111b21; border: 1px solid #2a3942; border-radius: 12px; padding: 14px; display: none; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .recover-box.show { display: flex; }
     .wa-header { background: #202c33; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #2a3942; flex-shrink: 0; }
     .wa-title { font-size: 18px; font-weight: bold; }
     .wa-sub { font-size: 11px; color: #00a884; margin-top: 2px; direction: ltr; text-align: right; }
     .search-box { background: #111b21; padding: 10px 12px; display: flex; gap: 8px; border-bottom: 1px solid #222e35; flex-shrink: 0; }
     .search-box input { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid #2a3942; background: #202c33; color: #fff; font-size: 13px; }
-    .btn { padding: 9px 14px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; color: #fff; flex-shrink: 0; }
+    .btn { padding: 9px 14px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; color: #fff; flex-shrink: 0; font-size: 13px; }
     .btn-green { background: #00a884; }
     .btn-blue { background: #027eb5; }
     .btn-red { background: #d9383a; }
@@ -61,18 +64,29 @@
 <body>
   <div id="authScreen" class="screen">
     <div class="auth-wrap">
-      <div class="auth-title">تسجيل الدخول إلى تواصل</div>
-      <div class="auth-sub">اختر اسم مستخدم وبريداً إلكترونياً ليتمكن الآخرون من العثور عليك ومراسلتك</div>
-      <input id="regUsername" class="auth-input" placeholder="اسم المستخدم (مثلاً: majeed)" autocomplete="off" />
-      <input id="regEmail" class="auth-input" type="email" placeholder="البريد الإلكتروني (مثلاً: name@example.com)" autocomplete="off" />
-      <button class="btn btn-green" onclick="submitRegister()">حفظ وبدء الاستخدام</button>
+      <button class="btn btn-gray" onclick="toggleRecoverBox()">استعادة كلمة المرور عبر البريد الإلكتروني</button>
+
+      <div id="recoverBox" class="recover-box">
+        <div style="font-size:13px;font-weight:bold;">استعادة كلمة المرور</div>
+        <input id="recoverEmail" class="auth-input" type="email" placeholder="أدخل البريد الإلكتروني المسجل..." autocomplete="off" />
+        <button class="btn btn-blue" onclick="submitRecoverPassword()">إرسال / عرض كلمة المرور</button>
+        <div id="recoverResult" class="auth-ok"></div>
+      </div>
+
+      <div class="auth-title">تسجيل الدخول</div>
+      <div class="auth-sub">سجّل باسم المستخدم وكلمة المرور (والبريد لاستعادة كلمة المرور)</div>
+      <input id="regUsername" class="auth-input" placeholder="اسم المستخدم" autocomplete="off" />
+      <input id="regPassword" class="auth-input" type="password" placeholder="كلمة المرور" autocomplete="off" />
+      <input id="regEmail" class="auth-input" type="email" placeholder="البريد الإلكتروني (لاستعادة كلمة المرور)" autocomplete="off" />
+      <button class="btn btn-green" onclick="submitAuth()">دخول</button>
       <div id="authErr" class="auth-err"></div>
     </div>
   </div>
+
   <div id="listScreen" class="screen">
     <div class="wa-header">
       <div><div class="wa-title">تواصل</div><div id="globalStatus" class="wa-sub">جاري الاتصال...</div></div>
-      <button class="btn btn-gray" onclick="openAuthScreen()">تغيير الحساب</button>
+      <button class="btn btn-red" onclick="logoutAccount()">تسجيل الخروج</button>
     </div>
     <div class="search-box">
       <input id="searchInput" placeholder="ابحث باسم المستخدم أو البريد الإلكتروني..." oninput="runUserSearch()" />
@@ -82,6 +96,7 @@
     <div class="section-label">المحادثات</div>
     <div id="threads"></div>
   </div>
+
   <div id="chatScreen" class="screen">
     <div class="chat-header">
       <button class="btn btn-gray" onclick="backToList()">رجوع</button>
@@ -94,6 +109,7 @@
       <button class="btn btn-green" onclick="sendMessage()">إرسال</button>
     </div>
   </div>
+
   <div id="callOverlay">
     <div><div id="callPeerName" class="call-title">مكالمة صوتية</div><div id="callStateText" class="call-sub">جاري الاتصال...</div></div>
     <div id="incomingButtons" class="call-actions" style="display:none;"><button class="call-btn btn-green" onclick="acceptCall()">رد</button><button class="call-btn btn-red" onclick="rejectCall()">رفض</button></div>
@@ -101,12 +117,13 @@
   </div>
   <audio id="remoteAudio" autoplay></audio>
   <script>
-    const PROFILE_KEY = 'fastchat_profile_v1', THREADS_KEY = 'fastchat_user_threads_v1';
+    const PROFILE_KEY = 'fastchat_profile_v2', THREADS_KEY = 'fastchat_user_threads_v1';
     let myProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
     let threads = JSON.parse(localStorage.getItem(THREADS_KEY) || '[]');
     let activePeer = '', activeRoom = '', ws, pc, localStream, pendingOffer = null, pendingCaller = '', isMuted = false, reconnectTimer;
     const authScreen = document.getElementById('authScreen'), listScreen = document.getElementById('listScreen'), chatScreen = document.getElementById('chatScreen');
-    const authErrEl = document.getElementById('authErr'), globalStatusEl = document.getElementById('globalStatus'), searchResultsEl = document.getElementById('searchResults'), threadsEl = document.getElementById('threads'), messagesEl = document.getElementById('messages'), activePeerNameEl = document.getElementById('activePeerName'), activePeerStatusEl = document.getElementById('activePeerStatus');
+    const authErrEl = document.getElementById('authErr'), recoverBoxEl = document.getElementById('recoverBox'), recoverResultEl = document.getElementById('recoverResult');
+    const globalStatusEl = document.getElementById('globalStatus'), searchResultsEl = document.getElementById('searchResults'), threadsEl = document.getElementById('threads'), messagesEl = document.getElementById('messages'), activePeerNameEl = document.getElementById('activePeerName'), activePeerStatusEl = document.getElementById('activePeerStatus');
     const callOverlay = document.getElementById('callOverlay'), callPeerNameEl = document.getElementById('callPeerName'), callStateTextEl = document.getElementById('callStateText'), incomingButtonsEl = document.getElementById('incomingButtons'), activeCallButtonsEl = document.getElementById('activeCallButtons'), muteBtnEl = document.getElementById('muteBtn');
     const norm = u => String(u || '').trim().toLowerCase();
     const makeDmRoom = (u1, u2) => 'dm:' + [norm(u1), norm(u2)].sort().join('__');
@@ -114,24 +131,75 @@
     const saveThreads = () => localStorage.setItem(THREADS_KEY, JSON.stringify(threads));
     const showScreen = t => { [authScreen, listScreen, chatScreen].forEach(s => s.classList.remove('active')); t.classList.add('active'); };
 
-    function openAuthScreen() {
-      if (myProfile) { document.getElementById('regUsername').value = myProfile.username || ''; document.getElementById('regEmail').value = myProfile.email || ''; }
-      authErrEl.textContent = ''; showScreen(authScreen);
+    function toggleRecoverBox() {
+      recoverBoxEl.classList.toggle('show');
+      recoverResultEl.className = 'auth-ok';
+      recoverResultEl.textContent = '';
     }
-    function sendRegisterIfReady() {
-      if (myProfile && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'register', username: myProfile.username, email: myProfile.email }));
+
+    function submitRecoverPassword() {
+      const email = String(document.getElementById('recoverEmail').value || '').trim().toLowerCase();
+      if (!email) {
+        recoverResultEl.className = 'auth-err';
+        recoverResultEl.textContent = 'أدخل البريد الإلكتروني أولاً';
+        return;
+      }
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'recover_password', email }));
+      } else {
+        recoverResultEl.className = 'auth-err';
+        recoverResultEl.textContent = 'تعذر الاتصال بالسيرفر، أعد المحاولة';
+      }
     }
-    function submitRegister() {
-      const username = norm(document.getElementById('regUsername').value), email = String(document.getElementById('regEmail').value || '').trim().toLowerCase();
-      if (!username || !email) { authErrEl.textContent = 'يرجى إدخال اسم المستخدم والبريد الإلكتروني معاً'; return; }
-      authErrEl.textContent = ''; myProfile = { username, email }; localStorage.setItem(PROFILE_KEY, JSON.stringify(myProfile));
-      sendRegisterIfReady(); showScreen(listScreen); renderThreads(); runUserSearch();
+
+    function sendAuthIfReady() {
+      if (myProfile && myProfile.username && myProfile.password && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'auth',
+          username: myProfile.username,
+          password: myProfile.password,
+          email: myProfile.email || ''
+        }));
+      }
     }
+
+    function submitAuth() {
+      const username = norm(document.getElementById('regUsername').value);
+      const password = String(document.getElementById('regPassword').value || '');
+      const email = String(document.getElementById('regEmail').value || '').trim().toLowerCase();
+      if (!username || !password) {
+        authErrEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور معاً';
+        return;
+      }
+      authErrEl.textContent = '';
+      myProfile = { username, password, email };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(myProfile));
+      sendAuthIfReady();
+      showScreen(listScreen);
+      renderThreads();
+    }
+
+    function logoutAccount() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'logout' }));
+      }
+      myProfile = null;
+      activePeer = '';
+      activeRoom = '';
+      localStorage.removeItem(PROFILE_KEY);
+      document.getElementById('regUsername').value = '';
+      document.getElementById('regPassword').value = '';
+      document.getElementById('regEmail').value = '';
+      authErrEl.textContent = '';
+      showScreen(authScreen);
+    }
+
     function runUserSearch() {
       const q = norm(document.getElementById('searchInput').value);
       if (!q) { searchResultsEl.classList.remove('show'); searchResultsEl.innerHTML = ''; return; }
       if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'search_users', query: q }));
     }
+
     function renderSearchResults(list) {
       const me = myProfile ? norm(myProfile.username) : '';
       const filtered = (list || []).filter(u => norm(u.username) !== me);
@@ -147,6 +215,7 @@
         main.append(nameDiv, subDiv); item.append(avatar, main, statusDiv); searchResultsEl.appendChild(item);
       });
     }
+
     function ensureThread(peerUsername, peerEmail = '') {
       const peer = norm(peerUsername); if (!peer) return null;
       let t = threads.find(x => norm(x.peer) === peer);
@@ -154,6 +223,7 @@
       else if (peerEmail && !t.email) { t.email = peerEmail; saveThreads(); }
       return t;
     }
+
     function renderThreads() {
       threadsEl.innerHTML = '';
       if (!threads.length) { threadsEl.innerHTML = '<div style="padding:24px;text-align:center;color:#8696a0;">ابحث عن اسم مستخدم في الأعلى لبدء محادثة جديدة.</div>'; return; }
@@ -168,6 +238,7 @@
         main.append(nameDiv, lastDiv); item.append(avatar, main, timeDiv); threadsEl.appendChild(item);
       });
     }
+
     function renderMessages() {
       const t = ensureThread(activePeer); messagesEl.innerHTML = ''; if (!t) return;
       activePeerNameEl.textContent = '@' + t.peer;
@@ -186,46 +257,56 @@
       });
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
+
     function openChatWith(peerUsername, peerEmail = '') {
-      if (!myProfile) { openAuthScreen(); return; }
+      if (!myProfile) { showScreen(authScreen); return; }
       const peer = norm(peerUsername); ensureThread(peer, peerEmail);
       activePeer = peer; activeRoom = makeDmRoom(myProfile.username, peer);
       showScreen(chatScreen); renderMessages();
       if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'join', room: activeRoom })); flushQueue(ensureThread(peer)); }
     }
+
     function backToList() { activePeer = ''; activeRoom = ''; showScreen(listScreen); renderThreads(); }
+
     function appendMessage(peerUsername, text, isMe, pending = false, id = Date.now() + '_' + Math.random()) {
       const t = ensureThread(peerUsername); if (!t) return id;
       t.messages = t.messages || []; t.messages.push({ id, text, isMe, pending, time: nowTime() }); t.updatedAt = Date.now();
       saveThreads(); renderThreads(); if (norm(activePeer) === norm(peerUsername)) renderMessages(); return id;
     }
+
     function markSent(peerUsername, id) {
       const t = ensureThread(peerUsername); if (!t) return;
       t.messages = (t.messages || []).map(m => m.id === id ? { ...m, pending: false } : m);
       saveThreads(); if (norm(activePeer) === norm(peerUsername)) renderMessages();
     }
+
     function flushQueue(t) {
       if (!t || !myProfile || !ws || ws.readyState !== WebSocket.OPEN || !t.queue || !t.queue.length) return;
       const rem = [];
       t.queue.forEach(item => { try { ws.send(JSON.stringify({ type: 'dm', from: myProfile.username, to: t.peer, text: item.text })); markSent(t.peer, item.id); } catch { rem.push(item); } });
       t.queue = rem; saveThreads();
     }
+
     function sendMessage() {
-      if (!myProfile) { openAuthScreen(); return; }
+      if (!myProfile) { showScreen(authScreen); return; }
       if (!activePeer) return;
       const input = document.getElementById('msgInput'), text = input.value.trim(); if (!text) return; input.value = '';
       const t = ensureThread(activePeer);
       if (ws && ws.readyState === WebSocket.OPEN) { appendMessage(activePeer, text, true, false); ws.send(JSON.stringify({ type: 'dm', from: myProfile.username, to: activePeer, text })); }
       else { const id = appendMessage(activePeer, text, true, true); t.queue = t.queue || []; t.queue.push({ id, text }); saveThreads(); }
     }
+
     function showCallUI(mode, titleText, subText) {
       callPeerNameEl.textContent = titleText; callStateTextEl.textContent = subText;
       incomingButtonsEl.style.display = mode === 'incoming' ? 'flex' : 'none';
       activeCallButtonsEl.style.display = mode === 'active' ? 'flex' : 'none';
       callOverlay.classList.add('show');
     }
+
     function hideCallUI() { callOverlay.classList.remove('show'); incomingButtonsEl.style.display = 'none'; activeCallButtonsEl.style.display = 'none'; }
+
     function currentCallRoom() { return activeRoom || ((myProfile && pendingCaller) ? makeDmRoom(myProfile.username, pendingCaller) : ''); }
+
     async function setupPeer() {
       if (pc) { pc.close(); pc = null; }
       const roomForCall = currentCallRoom();
@@ -236,6 +317,7 @@
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       isMuted = false; muteBtnEl.textContent = 'كتم الصوت';
     }
+
     async function startCall() {
       if (!activePeer || !myProfile) return;
       activeRoom = makeDmRoom(myProfile.username, activePeer);
@@ -243,6 +325,7 @@
       try { showCallUI('active', '@' + activePeer, 'جاري الاتصال...'); await setupPeer(); const offer = await pc.createOffer(); await pc.setLocalDescription(offer); ws.send(JSON.stringify({ type: 'offer', room: activeRoom, offer })); }
       catch { endCall(false); appendMessage(activePeer, 'تعذر بدء المكالمة (تحقق من إذن الميكروفون)', true, false); }
     }
+
     async function acceptCall() {
       if (!pendingOffer || !myProfile) return;
       const caller = norm(pendingCaller || activePeer); if (caller) openChatWith(caller);
@@ -250,11 +333,14 @@
       try { showCallUI('active', '@' + (caller || 'مكالمة صوتية'), 'متصل الآن'); await setupPeer(); await pc.setRemoteDescription(new RTCSessionDescription(pendingOffer)); const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); ws.send(JSON.stringify({ type: 'answer', room: roomForCall, answer })); pendingOffer = null; }
       catch { endCall(false); }
     }
+
     function rejectCall() {
       const roomForCall = currentCallRoom(); if (ws && ws.readyState === WebSocket.OPEN && roomForCall) ws.send(JSON.stringify({ type: 'reject', room: roomForCall }));
       pendingOffer = null; pendingCaller = ''; hideCallUI(); if (activePeer) appendMessage(activePeer, 'تم رفض المكالمة', true, false);
     }
+
     function toggleMute() { if (!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; }); muteBtnEl.textContent = isMuted ? 'إلغاء الكتم' : 'كتم الصوت'; }
+
     function endCall(notifyPeer) {
       const roomForCall = currentCallRoom();
       if (notifyPeer && ws && ws.readyState === WebSocket.OPEN && roomForCall) ws.send(JSON.stringify({ type: 'hangup', room: roomForCall }));
@@ -262,20 +348,43 @@
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
       pendingOffer = null; pendingCaller = ''; hideCallUI();
     }
+
     function connectWS() {
       clearTimeout(reconnectTimer); globalStatusEl.textContent = 'جاري الاتصال...'; activePeerStatusEl.textContent = 'جاري الاتصال...';
       ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
       ws.onopen = () => {
         globalStatusEl.textContent = myProfile ? ('متصل • @' + myProfile.username) : 'متصل'; activePeerStatusEl.textContent = 'متصل';
-        sendRegisterIfReady(); if (activeRoom) ws.send(JSON.stringify({ type: 'join', room: activeRoom })); if (activePeer) flushQueue(ensureThread(activePeer));
+        sendAuthIfReady(); if (activeRoom) ws.send(JSON.stringify({ type: 'join', room: activeRoom })); if (activePeer) flushQueue(ensureThread(activePeer));
       };
       ws.onclose = () => { globalStatusEl.textContent = 'انقطع الاتصال - إعادة المحاولة...'; activePeerStatusEl.textContent = 'انقطع الاتصال...'; reconnectTimer = setTimeout(connectWS, 2000); };
       ws.onerror = () => ws.close();
       ws.onmessage = async e => {
         const data = JSON.parse(e.data);
-        if (data.type === 'register_result') { if (!data.ok && data.error) { authErrEl.textContent = data.error; showScreen(authScreen); } else if (data.ok) globalStatusEl.textContent = 'متصل • @' + data.username; return; }
+        if (data.type === 'auth_result') {
+          if (!data.ok && data.error) {
+            authErrEl.textContent = data.error;
+            myProfile = null;
+            localStorage.removeItem(PROFILE_KEY);
+            showScreen(authScreen);
+          } else if (data.ok) {
+            globalStatusEl.textContent = 'متصل • @' + data.username;
+          }
+          return;
+        }
+        if (data.type === 'recover_result') {
+          if (!data.ok) {
+            recoverResultEl.className = 'auth-err';
+            recoverResultEl.textContent = data.error || 'تعذر الاستعادة';
+          } else {
+            recoverResultEl.className = 'auth-ok';
+            recoverResultEl.textContent = 'الحساب: @' + data.username + ' | كلمة المرور: ' + data.password;
+          }
+          return;
+        }
+        if (data.type === 'logout_result') { return; }
         if (data.type === 'search_results') { renderSearchResults(data.users); return; }
-        if (data.type === 'dm') { const sender = norm(data.from); if (sender) { ensureThread(sender); appendMessage(sender, data.text, false, false); if (norm(activePeer) !== sender) { globalStatusEl.textContent = 'رسالة جديدة من @' + sender; } } return; } if (data.type === 'dm_status' && data.delivered === false) { if (norm(activePeer) === norm(data.to)) { activePeerStatusEl.textContent = 'غير متصل حالياً (سيصله عند فتحه للتطبيق)'; } return; }
+        if (data.type === 'dm') { const sender = norm(data.from); if (sender) { ensureThread(sender); appendMessage(sender, data.text, false, false); if (norm(activePeer) !== sender) { globalStatusEl.textContent = 'رسالة جديدة من @' + sender; } } return; }
+        if (data.type === 'dm_status' && data.delivered === false) { if (norm(activePeer) === norm(data.to)) { activePeerStatusEl.textContent = 'غير متصل حالياً (سيصله عند فتحه للتطبيق)'; } return; }
         const expectedRoom = currentCallRoom(); if (!expectedRoom || data.room !== expectedRoom) return;
         if (data.type === 'offer') { pendingOffer = data.offer; pendingCaller = norm(data.from) || activePeer; showCallUI('incoming', '@' + (pendingCaller || 'مكالمة واردة'), 'مكالمة صوتية واردة...'); }
         else if (data.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); callStateTextEl.textContent = 'متصل الآن'; }
@@ -284,7 +393,8 @@
         else if (data.type === 'hangup') { endCall(false); if (activePeer) appendMessage(activePeer, 'تم إنهاء المكالمة', false, false); }
       };
     }
-    if (myProfile && myProfile.username && myProfile.email) { showScreen(listScreen); renderThreads(); } else showScreen(authScreen);
+
+    if (myProfile && myProfile.username && myProfile.password) { showScreen(listScreen); renderThreads(); } else showScreen(authScreen);
     connectWS();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
   </script>
