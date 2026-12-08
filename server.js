@@ -331,9 +331,22 @@ server.listen(process.env.PORT || 3000, () => {
 });
 
 
+
+
+let nodemailerLib = null;
+try {
+  nodemailerLib = require("nodemailer");
+} catch (e) {
+  console.error("NODEMAILER_LOAD_ERROR:", e && e.message ? e.message : e);
+}
+
 async function sendVerificationEmail(toEmail, codeDigits) {
+  if (!nodemailerLib || typeof nodemailerLib.createTransport !== "function") {
+    console.error("SMTP_SEND_ERROR: nodemailer module is not available");
+    return { sent: false, error: "nodemailer module is not available" };
+  }
   try {
-    const transporter = nodemailer.createTransport({
+    const transporter = nodemailerLib.createTransport({
       host: process.env.SMTP_HOST || "smtp.gmail.com",
       port: Number(process.env.SMTP_PORT || 587),
       secure: String(process.env.SMTP_SECURE || "false") === "true",
