@@ -1,5 +1,6 @@
 const express = require('express');
 const http = require('http');
+const crypto = require('crypto');
 const WebSocket = require('ws');
 
 const app = express();
@@ -10,11 +11,27 @@ app.use(express.static('public'));
 
 // username -> { username, email, password, online }
 const users = new Map();
+// email -> { email, username, code, expiresAt }
+const resetCodes = new Map();
 const socketToUser = new WeakMap();
 const rooms = new Map();
 
 function normalizeUsername(raw) {
   return String(raw || '').trim().toLowerCase();
+}
+
+function normalizeEmail(raw) {
+  return String(raw || '').trim().toLowerCase();
+}
+
+function findUserByEmail(email) {
+  let found = null;
+  users.forEach((u) => {
+    if (!found && normalizeEmail(u.email) === email) {
+      found = u;
+    }
+  });
+  return found;
 }
 
 function makeDirectRoom(u1, u2) {
@@ -57,11 +74,38 @@ function deliverToTarget(senderWs, sender, target, dmRoom, payloadObj) {
   }
 }
 
+async function sendVerificationEmail(toEmail, code, username) {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    return { sentByEmail: false, previewCode: code };
+  }
+  try {
+    const nodemailer = require('nodemailer');
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: String(process.env.SMTP_SECURE || 'false') === 'true',
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS
+      }
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: toEmail,
+      subject: 'رمز التحقق لاستعادة كلمة المرور - تواصل',
+      text: `مرحباً @${username}\nرمز التحقق الخاص بك هو: ${code}\nصالح لمدة 10 دقائق.`
+    });
+    return { sentByEmail: true, previewCode: '' };
+  } catch {
+    return { sentByEmail: false, previewCode: code };
+  }
+}
+
 wss.on('connection', (ws) => {
   ws.room = '';
   ws.username = '';
 
-  ws.on('message', (data) => {
+  ws.on('message', async (data) => {
     let payload;
     try {
       payload = JSON.parse(data.toString());
@@ -98,7 +142,7 @@ wss.on('connection', (ws) => {
     if (payload.type === 'register') {
       const username = normalizeUsername(payload.username);
       const password = String(payload.password || '');
-      const email = String(payload.email || '').trim().toLowerCase();
+      const email = normalizeEmail(payload.email);
 
       if (!username || !password || !email) {
         ws.send(JSON.stringify({ type: 'auth_result', ok: false, error: 'أدخل اسم المستخدم وكلمة المرور والبريد الإلكتروني' }));
@@ -117,31 +161,83 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    if (payload.type === 'recover_password') {
-      const email = String(payload.email || '').trim().toLowerCase();
+    if (payload.type === 'send_reset_code') {
+      const email = normalizeEmail(payload.email);
       if (!email) {
-        ws.send(JSON.stringify({ type: 'recover_result', ok: false, error: 'أدخل البريد الإلكتروني أولاً' }));
+        ws.send(JSON.stringify({ type: 'reset_code_sent', ok: false, error: 'أدخل البريد الإلكتروني أولاً' }));
         return;
       }
 
-      let found = null;
-      users.forEach((u) => {
-        if (!found && String(u.email || '').trim().toLowerCase() === email) {
-          found = u;
-        }
+      const found = findUserByEmail(email);
+      if (!found) {
+        ws.send(JSON.stringify({ type: 'reset_code_sent', ok: false, error: 'لم يتم العثور على حساب مرتبط بهذا البريد الإلكتروني' }));
+        return;
+      }
+
+      const code = String(crypto.randomInt(100000, 999999));
+      resetCodes.set(email, {
+        email,
+        username: found.username,
+        code,
+        expiresAt: Date.now() + 10 * 60 * 1000
       });
 
-      if (!found) {
-        ws.send(JSON.stringify({ type: 'recover_result', ok: false, error: 'لم يتم العثور على حساب بهذا البريد الإلكتروني' }));
+      const mailInfo = await sendVerificationEmail(email, code, found.username);
+      ws.send(JSON.stringify({
+        type: 'reset_code_sent',
+        ok: true,
+        email,
+        username: found.username,
+        sentByEmail: mailInfo.sentByEmail,
+        previewCode: mailInfo.previewCode
+      }));
+      return;
+    }
+
+    if (payload.type === 'verify_reset_code') {
+      const email = normalizeEmail(payload.email);
+      const code = String(payload.code || '').trim();
+      const entry = resetCodes.get(email);
+
+      if (!entry || entry.expiresAt < Date.now()) {
+        ws.send(JSON.stringify({ type: 'verify_code_result', ok: false, error: 'انتهت صلاحية الرمز أو لم يُطلب رمز لهذا البريد' }));
         return;
       }
 
-      ws.send(JSON.stringify({
-        type: 'recover_result',
-        ok: true,
-        username: found.username,
-        password: found.password
-      }));
+      if (entry.code !== code) {
+        ws.send(JSON.stringify({ type: 'verify_code_result', ok: false, error: 'رمز التحقق غير صحيح' }));
+        return;
+      }
+
+      ws.send(JSON.stringify({ type: 'verify_code_result', ok: true, email, username: entry.username }));
+      return;
+    }
+
+    if (payload.type === 'set_new_password') {
+      const email = normalizeEmail(payload.email);
+      const code = String(payload.code || '').trim();
+      const newPassword = String(payload.newPassword || '');
+      const entry = resetCodes.get(email);
+
+      if (!entry || entry.expiresAt < Date.now() || entry.code !== code) {
+        ws.send(JSON.stringify({ type: 'new_password_result', ok: false, error: 'الرمز غير صالح أو منتهي الصلاحية، أعد طلب رمز جديد' }));
+        return;
+      }
+
+      if (!newPassword || newPassword.length < 3) {
+        ws.send(JSON.stringify({ type: 'new_password_result', ok: false, error: 'أدخل كلمة مرور جديدة صالحة' }));
+        return;
+      }
+
+      const targetUser = users.get(entry.username);
+      if (!targetUser) {
+        ws.send(JSON.stringify({ type: 'new_password_result', ok: false, error: 'الحساب غير موجود' }));
+        return;
+      }
+
+      users.set(entry.username, { ...targetUser, password: newPassword });
+      resetCodes.delete(email);
+      ws.send(JSON.stringify({ type: 'new_password_result', ok: true, username: entry.username }));
       return;
     }
 
